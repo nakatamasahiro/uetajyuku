@@ -1,0 +1,4813 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>金銭出納帳アプリ</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --line: #dbe4ef;
+      --line-strong: #b7c7dc;
+      --text: #1f2937;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #0f766e;
+      --success-soft: #ccfbf1;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    header.app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: linear-gradient(90deg, #0f3f91, #2563eb);
+      color: white;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 14px 18px 10px;
+    }
+
+    .app-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.4vw, 28px);
+      letter-spacing: 0.02em;
+      font-weight: 800;
+    }
+
+    .storage-note {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .tab-menu {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 3px;
+    }
+
+    .tab-button {
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      color: white;
+      border-radius: 999px;
+      padding: 9px 14px;
+      min-height: 42px;
+      cursor: pointer;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: 0.18s ease;
+    }
+
+    .tab-button:hover {
+      background: rgba(255,255,255,0.26);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 16px rgba(15, 23, 42, 0.24);
+    }
+
+    .tab-button:active, .tab-button.button-clicked {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.28);
+    }
+
+    .tab-button.active {
+      background: white;
+      color: var(--accent-dark);
+      border-color: white;
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.20);
+    }
+
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    h2, h3 {
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    h2 { font-size: 22px; }
+    h3 { font-size: 17px; }
+
+    .subtext {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-grid {
+      grid-template-columns: repeat(12, 1fr);
+      align-items: end;
+    }
+
+    .col-2 { grid-column: span 2; }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 10px 11px;
+      min-height: 44px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    textarea { min-height: 78px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    input:disabled {
+      background: #edf2f7;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value { text-align: center; }
+
+    .required {
+      color: var(--danger);
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button, .button-like {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-height: 42px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, filter 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      position: relative;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover,
+    .button-like:hover,
+    .receipt-select-btn:hover,
+    .receipt-remove-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 16px rgba(15, 23, 42, 0.20);
+      filter: brightness(1.03);
+    }
+
+    button:active,
+    .button-like:active,
+    .receipt-select-btn:active,
+    .receipt-remove-btn:active,
+    button.button-clicked,
+    .button-like.button-clicked,
+    .receipt-select-btn.button-clicked,
+    .receipt-remove-btn.button-clicked {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.25), 0 1px 2px rgba(15, 23, 42, 0.12);
+      filter: brightness(0.94);
+    }
+
+    button:focus-visible,
+    .button-like:focus-visible,
+    .receipt-select-btn:focus-visible,
+    .receipt-remove-btn:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.35);
+      outline-offset: 3px;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 7px 16px rgba(15, 23, 42, 0.20);
+    }
+
+    button:disabled,
+    .button-like:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+      box-shadow: none;
+      filter: grayscale(0.2);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); border-color: #93c5fd; }
+    .btn-primary:active, .btn-primary.button-clicked { background: #1e40af; }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover { background: #cbd5e1; border-color: #94a3b8; }
+    .btn-secondary:active, .btn-secondary.button-clicked { background: #94a3b8; }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover { background: #b91c1c; border-color: #fecaca; }
+    .btn-danger:active, .btn-danger.button-clicked { background: #7f1d1d; }
+
+    .btn-outline {
+      background: white;
+      border-color: var(--line-strong);
+      color: #334155;
+    }
+
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); }
+    .btn-outline:active, .btn-outline.button-clicked { border-color: var(--accent-dark); color: white; background: var(--accent-dark); }
+
+    .btn-mini {
+      padding: 7px 9px;
+      min-height: 34px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .edit-status {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--warning-soft);
+      color: var(--warning);
+      font-weight: 800;
+      margin-bottom: 14px;
+      border: 1px solid #fde68a;
+    }
+
+    .edit-status.active { display: block; }
+
+    .helper-card {
+      background: var(--panel-2);
+      border: 1px dashed var(--line-strong);
+      border-radius: 12px;
+      padding: 12px;
+      color: #475569;
+      font-size: 13px;
+    }
+
+    .hidden { display: none !important; }
+
+
+    .combined-screen.active {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: calc(100vh - 118px);
+      min-height: 620px;
+    }
+
+    .transaction-list-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+      padding-bottom: 14px;
+    }
+
+    .compact-title { margin-bottom: 10px; }
+
+    .transaction-scroll-wrap {
+      flex: 1 1 auto;
+      min-height: 220px;
+      overflow: auto;
+    }
+
+    .transaction-input-panel {
+      flex: 0 0 auto;
+      position: sticky;
+      bottom: 0;
+      z-index: 30;
+      margin-bottom: 0;
+      padding: 14px;
+      border-color: #bfdbfe;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.10);
+    }
+
+    .input-panel-title {
+      margin-bottom: 8px;
+    }
+
+    .input-panel-title h2 { font-size: 18px; }
+    .input-panel-title .subtext { font-size: 12px; }
+
+    .compact-form-grid {
+      display: grid;
+      gap: 9px;
+    }
+
+    .compact-row {
+      display: flex;
+      align-items: end;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .compact-field {
+      min-width: 0;
+      font-size: 12px;
+    }
+
+    .compact-field label {
+      margin-bottom: 4px;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .compact-field input,
+    .compact-field select {
+      min-height: 38px;
+      padding: 8px 9px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .field-date { flex: 0 0 12em; }
+    .field-date input { width: 12em; min-width: 12em; text-align: center; }
+
+    .field-account { flex: 0 0 10em; }
+    .field-account input { width: 10em; min-width: 10em; text-align: center; }
+
+    .field-description { display: none; }
+
+    .field-type { flex: 0 0 3em; }
+    .field-type select { width: 3em; min-width: 3em; text-align: center; text-align-last: center; padding-left: 0; padding-right: 0; appearance: none; }
+
+    .field-money { flex: 0 0 12em; }
+    .field-money input { width: 12em; min-width: 12em; text-align: right; }
+
+    .field-fund { flex: 0 0 10em; }
+    .field-fund input { width: 10em; min-width: 10em; text-align: center; }
+    .field-journal { display: none; }
+    .field-memo { flex: 1 1 20em; min-width: 20em; }
+    .field-memo input { width: 100%; min-width: 20em; text-align: left; }
+    .field-receipt { flex: 0 0 8em; }
+    .receipt-control { display: flex; gap: 4px; align-items: center; }
+    .receipt-control input[type="file"] { display: none; }
+    .receipt-select-btn, .receipt-remove-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--accent-dark);
+      font-weight: 800;
+      padding: 7px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, filter 0.16s ease;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .receipt-remove-btn { color: var(--danger); }
+    .receipt-status { display: none; }
+
+    .compact-actions {
+      display: flex;
+      align-items: end;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .compact-actions button {
+      min-height: 38px;
+      padding: 8px 9px;
+      font-size: 12px;
+    }
+
+    .table-tools {
+      display: flex;
+      align-items: end;
+      gap: 6px;
+      flex-wrap: nowrap;
+      width: 100%;
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+
+    .filter-field { min-width: 0; flex: 0 0 auto; }
+    .filter-field label { font-size: 12px; margin-bottom: 4px; }
+    .filter-field input, .filter-field select { min-height: 34px; padding: 6px 6px; font-size: 12px; border-radius: 8px; }
+    /* 検索欄は1列に収まるよう、指定文字数ベースで幅を固定 */
+    .filter-date { width: 6em; flex: 0 0 6em; }
+    .filter-date input { width: 6em; min-width: 6em; text-align: center; padding-left: 2px; padding-right: 2px; }
+    .filter-fund { width: 6em; flex: 0 0 6em; }
+    .filter-fund input { width: 6em; min-width: 6em; text-align: center; }
+    .filter-account { width: 12em; flex: 0 0 12em; }
+    .filter-account input, .filter-account select { width: 12em; min-width: 12em; text-align: center; text-align-last: center; }
+    .filter-type { width: 6em; flex: 0 0 6em; }
+    .filter-type select { width: 6em; min-width: 6em; text-align: center; text-align-last: center; }
+    .filter-receipt { width: 6em; flex: 0 0 6em; }
+    .filter-receipt select { width: 6em; min-width: 6em; text-align: center; text-align-last: center; }
+    .filter-keyword { flex: 1 1 14em; min-width: 12em; }
+    .filter-keyword input { width: 100%; min-width: 0; text-align: left; }
+    .filter-actions { flex: 0 0 auto; display: flex; gap: 4px; align-items: end; }
+    .filter-actions button { min-height: 34px; padding: 6px 8px; font-size: 12px; }
+
+    .table-summary-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .list-total-footer {
+      justify-content: flex-end;
+      align-items: center;
+      padding: 10px 12px;
+      margin: 8px 0 0;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .summary-pill.total-strong {
+      color: var(--text);
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      font-size: 14px;
+    }
+
+    .summary-pill {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      padding: 6px 3px;
+      text-align: left;
+      vertical-align: middle;
+      white-space: nowrap;
+      font-size: clamp(10px, 0.78vw, 12px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    th:first-child, td:first-child { border-left: 1px solid var(--line); }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #eaf2ff;
+      color: #183b75;
+      font-weight: 900;
+      border-bottom: 1px solid #bfdbfe;
+    }
+
+    tbody tr:nth-child(odd) td { background: #ffffff; }
+    tbody tr:nth-child(even) td { background: #f3f6fa; }
+    tbody tr:hover td { background: #eaf2ff; }
+
+    tbody tr.dragging td {
+      opacity: .55;
+      background: #dbeafe !important;
+    }
+
+    tbody tr.drop-target td {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    tbody tr.latest-row td {
+      box-shadow: inset 0 0 0 9999px rgba(37, 99, 235, 0.07);
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: #64748b;
+      font-weight: 900;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .drag-handle:hover {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+      color: var(--accent-dark);
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    .move-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+    }
+
+    .move-btn {
+      min-width: 18px;
+      width: 18px;
+      min-height: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      font-size: 10px;
+      line-height: 1;
+      box-shadow: none;
+    }
+
+    .cell-move .move-btn:disabled {
+      opacity: 0.25;
+      visibility: hidden;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 2px 3px;
+      font-weight: 900;
+      font-size: 11px;
+      border: 1px solid transparent;
+      max-width: 100%;
+    }
+
+    .badge-income { color: #065f46; background: #d1fae5; border-color: #a7f3d0; }
+    .badge-expense { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
+    .badge-transfer { color: #1e3a8a; background: #dbeafe; border-color: #bfdbfe; }
+
+    .money { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
+    .income-text { color: #047857; }
+    .expense-text { color: #b91c1c; }
+    .balance-text { color: #1e3a8a; }
+    .muted { color: var(--muted); }
+    .wrap-text { white-space: nowrap; min-width: 0; }
+    /* 取引一覧は横スクロールなしで、右端の「根拠画像・削除」まで必ず見える比率に調整。行クリックで再編集できます。 */
+    .col-move, .cell-move { width: 4.5%; text-align: center; }
+    .col-date, .cell-date { width: 9.5%; text-align: center; }
+    .col-type, .cell-type { width: 5%; text-align: center; }
+    .col-fund, .cell-fund { width: 9%; text-align: center; }
+    .col-account, .cell-account { width: 9%; text-align: center; }
+    .col-income, .cell-income,
+    .col-expense, .cell-expense,
+    .col-balance, .cell-balance { width: 9.5%; text-align: right; }
+    .col-memo, .cell-memo { width: 24%; text-align: left; }
+    .col-receipt, .cell-receipt { width: 4.5%; text-align: center; }
+    .col-delete, .cell-delete { width: 6%; text-align: center; }
+    .cell-action, .cell-receipt { overflow: visible; }
+    .cell-action button, .cell-receipt button {
+      width: 100%;
+      min-width: 0;
+      min-height: 28px;
+      padding: 3px 2px;
+      font-size: 11px;
+      line-height: 1.1;
+      border-radius: 6px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+    .cell-move, .cell-type, .cell-fund, .cell-account, .cell-receipt, .cell-delete { text-align: center; }
+    #transactionTbody tr { cursor: pointer; }
+    #transactionTbody tr:focus-visible td {
+      outline: 3px solid rgba(37, 99, 235, 0.45);
+      outline-offset: -3px;
+      background: #dbeafe !important;
+    }
+    .receipt-chip {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+      background: #fff;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 15px;
+      box-shadow: var(--shadow);
+      min-height: 120px;
+    }
+
+    .dashboard-summary-panel .kpi-grid {
+      grid-template-columns: 1fr;
+      margin-bottom: 0;
+    }
+
+    .balance-with-funds-card {
+      min-height: 0;
+    }
+
+    .fund-balance-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .fund-balance-heading {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .fund-balance-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .fund-balance-item {
+      display: grid;
+      grid-template-columns: minmax(110px, 1fr) minmax(120px, auto);
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .fund-balance-item:last-child { border-bottom: none; }
+
+    .fund-balance-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fund-balance-amount {
+      font-size: clamp(18px, 1.8vw, 24px);
+      font-weight: 900;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: clamp(22px, 2.5vw, 32px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-delta {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 900;
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .delta-plus { background: var(--success-soft); color: var(--success); }
+    .delta-minus { background: var(--danger-soft); color: var(--danger); }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 16px;
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mini-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .mini-item:last-child { border-bottom: none; }
+
+    .account-detail-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .account-detail-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 1.2fr) 72px minmax(110px, auto);
+      gap: 10px;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .account-detail-row:last-child { border-bottom: none; }
+
+    .account-detail-count {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .account-detail-total {
+      text-align: right;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(80px, 1fr) 2fr auto;
+      gap: 10px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      min-width: 2px;
+    }
+
+    .chart-wrap {
+      height: 280px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    #monthlyChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .master-layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .master-table th, .master-table td { font-size: 13px; }
+    .master-table .master-move-col, .master-table .master-move-cell { width: 74px; text-align: center; }
+    .master-table .master-move-cell { color: #64748b; font-weight: 900; user-select: none; }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.95fr) minmax(300px, 1.05fr) minmax(260px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .settings-column {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .settings-column-empty {
+      min-height: 1px;
+    }
+
+    .setting-box {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .folder-status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .folder-status strong {
+      color: var(--text);
+    }
+
+    .backup-restore-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .backup-restore-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .backup-file-select {
+      width: 100%;
+      min-height: 220px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 8px;
+      background: #fff;
+      font-size: 14px;
+    }
+
+    .backup-file-select option {
+      padding: 8px;
+      line-height: 1.5;
+    }
+
+    .backup-file-detail {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      word-break: break-word;
+      text-align: left;
+    }
+
+    .danger-zone {
+      border-color: #fecaca;
+      background: #fff7f7;
+    }
+
+    .csv-field-guide {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .csv-field-item {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 6px 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .csv-field-no {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      grid-row: span 2;
+    }
+
+    .csv-field-title { font-weight: 700; color: var(--text); }
+    .csv-field-note { color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 100;
+      background: #0f172a;
+      color: white;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      display: none;
+      max-width: min(420px, calc(100vw - 36px));
+      font-weight: 700;
+    }
+
+    .toast.active { display: block; animation: fadeToast .22s ease; }
+
+    @keyframes fadeToast {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .master-layout { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .table-tools { flex-wrap: nowrap; gap: 6px; }
+    }
+
+
+
+    .receipt-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.72);
+      padding: 18px;
+    }
+
+    .receipt-modal.active { display: flex; }
+
+    .receipt-modal-card {
+      width: min(920px, 96vw);
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .receipt-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+      font-weight: 900;
+    }
+
+    .receipt-modal-body {
+      padding: 12px;
+      overflow: auto;
+      text-align: center;
+      background: #0f172a;
+    }
+
+    .receipt-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .receipt-item {
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .receipt-item img {
+      max-width: 100%;
+      max-height: 58vh;
+      object-fit: contain;
+      background: #fff;
+      display: block;
+      margin: 0 auto 6px;
+    }
+
+    .receipt-item iframe,
+    .receipt-item object {
+      width: 100%;
+      height: min(62vh, 720px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      display: block;
+      margin: 0 auto 6px;
+    }
+
+    .receipt-pdf-fallback {
+      padding: 26px 10px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .receipt-file-name {
+      font-size: 12px;
+      color: #111827;
+      word-break: break-all;
+      white-space: normal;
+      margin-bottom: 6px;
+    }
+
+    .receipt-modal-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 12px; }
+      .header-inner { padding: 12px; }
+      .app-title-row { align-items: flex-start; flex-direction: column; }
+      .storage-note { text-align: left; white-space: normal; }
+      .panel { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .col-2, .col-3, .col-4, .col-5, .col-6, .col-8, .col-12 { grid-column: span 1; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+      button, .button-like { width: 100%; }
+      .button-row { align-items: stretch; }
+      .table-tools { display: flex; align-items: end; flex-wrap: nowrap; overflow: hidden; }
+      .filter-field, .filter-date, .filter-type, .filter-receipt, .filter-account, .filter-fund, .filter-keyword, .filter-actions { min-width: 0; }
+      .filter-keyword { flex: 1 1 12em; min-width: 10em; }
+
+      .combined-screen.active { height: auto; min-height: 0; }
+      .transaction-list-panel { max-height: 58vh; }
+      .transaction-scroll-wrap { min-height: 240px; max-height: 45vh; }
+      .transaction-input-panel { position: sticky; bottom: 0; }
+      .compact-row { flex-wrap: nowrap; align-items: end; overflow: hidden; }
+      .field-date { flex-basis: 12em; }
+      .field-account { flex-basis: 10em; }
+      .field-description { display: none; }
+      .field-type { flex-basis: 3em; }
+      .field-money { flex-basis: 12em; }
+      .field-fund { flex-basis: 10em; }
+      .field-journal { display: none; }
+      .field-memo { flex-basis: 20em; flex-grow: 1; }
+      .field-receipt { flex-basis: 8em; }
+      .compact-actions { flex: 0 0 auto; flex-wrap: nowrap; }
+      .compact-actions button { width: auto; flex: 0 0 auto; }
+    }
+
+    @media print {
+      header.app-header, .button-row, .table-tools, .filter-actions, .no-print { display: none !important; }
+      main { max-width: none; padding: 0; }
+      .screen { display: block !important; }
+      .panel { box-shadow: none; border: none; }
+      th { position: static; }
+    }
+    /* WEB試用版: 小さい画面では入力欄・検索欄を折り返す。 */
+    @media (max-width: 1100px) {
+      .compact-row, .table-tools { flex-wrap: wrap; overflow: visible; }
+      .compact-field, .filter-field { flex: 1 1 130px; min-width: 0; width: auto; }
+      .compact-field input, .compact-field select, .filter-field input, .filter-field select { width: 100%; min-width: 0; }
+      .field-description, .field-journal { display: none; }
+      .field-type select { appearance: auto; }
+      .compact-actions, .filter-actions { flex-wrap: wrap; }
+      .combined-screen.active { height: auto; min-height: 0; }
+      .transaction-input-panel { position: static; }
+      .transaction-list-panel { max-height: none; }
+      .transaction-scroll-wrap { max-height: 52vh; overflow: auto; }
+      #transactionTable { min-width: 850px; }
+      .table-wrap { overflow-x: auto; }
+      .master-table { min-width: 680px; }
+      .receipt-control button, .compact-actions button, .filter-actions button { width: auto; }
+      .settings-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="app-title-row">
+        <h1 id="appTitleText">金銭出納帳アプリ</h1>
+        <div class="storage-note">WEB試用版 / このブラウザに保存（端末間の同期なし）</div>
+      </div>
+      <nav class="tab-menu" aria-label="画面切り替え">
+        <button type="button" class="tab-button" data-tab="inputScreen">取引入力・一覧</button>
+        <button type="button" class="tab-button" data-tab="dashboardScreen">お金</button>
+        <button type="button" class="tab-button" data-tab="masterScreen">科目マスタ</button>
+        <button type="button" class="tab-button" data-tab="settingsScreen">設定</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="inputScreen" class="screen combined-screen">
+      <div class="panel transaction-list-panel">
+        <div class="panel-title compact-title">
+          <div>
+            <h2>取引一覧</h2>
+            <div class="subtext">取引一覧を上、取引入力を下に固定して表示します。同じ日付の行はドラッグ＆ドロップで並び替えできます。</div>
+          </div>
+          <div class="button-row no-print">
+            <button type="button" class="btn-outline" id="printListBtn">印刷</button>
+          </div>
+        </div>
+
+        <div class="table-tools no-print">
+          <div class="filter-field filter-date">
+            <label for="filterStart">開始日</label>
+            <input type="date" id="filterStart">
+          </div>
+          <div class="filter-field filter-date">
+            <label for="filterEnd">終了日</label>
+            <input type="date" id="filterEnd">
+          </div>
+          <div class="filter-field filter-type">
+            <label for="filterType">入出金</label>
+            <select id="filterType">
+              <option value="">すべて</option>
+              <option value="income">入金</option>
+              <option value="expense">出金</option>
+              <option value="transfer">移動</option>
+            </select>
+          </div>
+          <div class="filter-field filter-receipt">
+            <label for="filterReceipt">根拠画像</label>
+            <select id="filterReceipt">
+              <option value="">すべて</option>
+              <option value="with">添付有</option>
+              <option value="without">添付無</option>
+            </select>
+          </div>
+          <div class="filter-field filter-fund">
+            <label for="filterFund">資金区分</label>
+            <input type="text" id="filterFund" list="fundList" placeholder="資金">
+          </div>
+          <div class="filter-field filter-account">
+            <label for="filterAccount">勘定科目</label>
+            <select id="filterAccount">
+              <option value="">すべて</option>
+            </select>
+          </div>
+          <div class="filter-field filter-keyword">
+            <label for="filterKeyword">キーワード</label>
+            <input type="search" id="filterKeyword" placeholder="例：報酬_交通費">
+          </div>
+          <div class="filter-actions">
+            <label>&nbsp;</label>
+            <button type="button" class="btn-secondary" id="clearFilterBtn">クリア</button>
+            <button type="button" class="btn-primary" id="applyFilterBtn">検索</button>
+          </div>
+        </div>
+
+        <div class="table-wrap transaction-scroll-wrap" id="transactionTableWrap">
+          <table id="transactionTable">
+            <colgroup>
+              <col class="col-move">
+              <col class="col-date">
+              <col class="col-type">
+              <col class="col-fund">
+              <col class="col-account">
+              <col class="col-income">
+              <col class="col-expense">
+              <col class="col-balance">
+              <col class="col-memo">
+              <col class="col-receipt">
+              <col class="col-delete">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="cell-move">移動</th>
+                <th class="cell-date">取引日</th>
+                <th class="cell-type">入出金</th>
+                <th class="cell-fund">資金</th>
+                <th class="cell-account">勘定科目</th>
+                <th class="cell-income">入金額</th>
+                <th class="cell-expense">出金額</th>
+                <th class="cell-balance">残高</th>
+                <th class="cell-memo">メモ</th>
+                <th class="cell-receipt">根拠画像</th>
+                <th class="cell-delete">削除</th>
+              </tr>
+            </thead>
+            <tbody id="transactionTbody"></tbody>
+          </table>
+          <div id="emptyTransactions" class="empty-state hidden">登録された取引がありません。</div>
+        </div>
+
+        <div class="table-summary-line list-total-footer" id="listSummary"></div>
+      </div>
+
+      <div class="panel transaction-input-panel">
+        <div class="panel-title input-panel-title">
+          <div>
+            <h2>取引入力</h2>
+            
+          </div>
+        </div>
+
+        <div id="editStatus" class="edit-status">編集中です。内容を変更して「更新」を押してください。</div>
+
+        <form id="transactionForm" autocomplete="off">
+          <input type="hidden" id="editingId">
+          <div class="compact-form-grid">
+            <div class="compact-row input-single-row">
+              <div class="compact-field field-date">
+                <label for="txDate">取引日</label>
+                <input type="date" id="txDate" required>
+              </div>
+
+              <div class="compact-field field-type">
+                <label for="txType">入出金</label>
+                <select id="txType" required>
+                  <option value="income">入金</option>
+                  <option value="expense">出金</option>
+                  <option value="transfer">移動</option>
+                </select>
+              </div>
+
+              <div class="compact-field field-account">
+                <label for="account">勘定科目</label>
+                <input type="text" id="account" list="accountList">
+              </div>
+
+              <div class="compact-field field-fund normal-fund-field">
+                <label for="fund">資金</label>
+                <input type="text" id="fund" list="fundList">
+              </div>
+
+              <div class="compact-field field-fund transfer-field hidden">
+                <label for="transferFrom">移動元</label>
+                <input type="text" id="transferFrom" list="fundList">
+              </div>
+
+              <div class="compact-field field-fund transfer-field hidden">
+                <label for="transferTo">移動先</label>
+                <input type="text" id="transferTo" list="fundList">
+              </div>
+
+              <div class="compact-field field-money amount-income-field">
+                <label for="incomeAmount">入金額</label>
+                <input type="text" id="incomeAmount" inputmode="numeric" pattern="[0-9,]*">
+              </div>
+
+              <div class="compact-field field-money amount-expense-field">
+                <label for="expenseAmount">出金額</label>
+                <input type="text" id="expenseAmount" inputmode="numeric" pattern="[0-9,]*">
+              </div>
+
+              <div class="compact-field field-money transfer-field hidden">
+                <label for="transferAmount">移動額</label>
+                <input type="text" id="transferAmount" inputmode="numeric" pattern="[0-9,]*">
+              </div>
+
+              <div class="compact-field field-memo">
+                <label for="memo">メモ</label>
+                <input type="text" id="memo">
+              </div>
+
+              <div class="compact-field field-receipt">
+                <label for="receiptImage">画像/PDF</label>
+                <div class="receipt-control">
+                  <button type="button" class="receipt-select-btn" id="selectReceiptImageBtn">選択</button>
+                  <button type="button" class="receipt-remove-btn" id="removeReceiptBtn">削除</button>
+                  <input type="file" id="receiptImage" accept="image/*,.png,application/pdf,.pdf" multiple>
+                </div>
+                <span class="receipt-status" id="receiptStatus"></span>
+                <input type="hidden" id="receiptRemove" value="0">
+              </div>
+
+              <input type="hidden" id="journal" value="">
+              <input type="hidden" id="description" value="">
+
+              <div class="compact-actions">
+                <button type="submit" class="btn-primary" id="saveTransactionBtn">保存</button>
+                <button type="button" class="btn-secondary" id="clearFormBtn">クリア</button>
+                <button type="button" class="btn-outline hidden" id="cancelEditBtn">取消</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <datalist id="fundList"></datalist>
+        <datalist id="accountList"></datalist>
+        <datalist id="journalList"></datalist>
+      </div>
+    </section>
+
+    <section id="dashboardScreen" class="screen">
+      <div class="dashboard-grid">
+        <div class="panel dashboard-summary-panel">
+          <div class="panel-title">
+            <div>
+              <h2>お金</h2>
+              <div class="subtext">現在残高、短期借入金残高、資金区分別残高を確認できます。</div>
+            </div>
+          </div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+        </div>
+
+        <div class="panel dashboard-recent-panel">
+          <div class="panel-title">
+            <div>
+              <h3>最近の取引5件</h3>
+              <div class="subtext">取引日が新しい順に表示</div>
+            </div>
+          </div>
+          <div id="recentTransactions" class="mini-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h3>入金 勘定科目ごとの明細</h3>
+              <div class="subtext">全期間の入金を勘定科目別に集計</div>
+            </div>
+          </div>
+          <div id="incomeAccountDetails" class="account-detail-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h3>出金 勘定科目ごとの明細</h3>
+              <div class="subtext">全期間の出金を勘定科目別に集計</div>
+            </div>
+          </div>
+          <div id="expenseAccountDetails" class="account-detail-list"></div>
+        </div>
+
+        <div class="panel dashboard-monthly-panel" style="grid-column: 1 / -1;">
+          <div class="panel-title">
+            <div>
+              <h2>月別収支推移</h2>
+              <div class="subtext">直近12か月の入金・出金・差引収支</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="masterScreen" class="screen">
+      <div class="master-layout">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h2>マスタ追加</h2>
+              <div class="subtext">勘定科目・仕訳科目・資金区分を追加します。</div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div>
+              <label for="masterKind">管理対象</label>
+              <select id="masterKind">
+                <option value="accounts">勘定科目</option>
+                <option value="journals">仕訳科目</option>
+                <option value="funds">資金区分</option>
+              </select>
+            </div>
+            <div id="masterClassBox">
+              <label for="masterClass">分類</label>
+              <select id="masterClass">
+                <option value="income">入金用</option>
+                <option value="expense">出金用</option>
+                <option value="transfer">資金移動用</option>
+              </select>
+            </div>
+            <div>
+              <label for="masterName">名称</label>
+              <input type="text" id="masterName" placeholder="名称を入力">
+            </div>
+            <button type="button" class="btn-primary" id="addMasterBtn">追加する</button>
+          </div>
+
+          <div class="helper-card" style="margin-top: 14px;">
+            取引入力時に新しい科目や資金区分を入力すると、自動的にここへ追加されます。不要な候補は削除できます。
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h2>マスタ一覧</h2>
+              <div class="subtext">名称の修正・削除・分類変更・ドラッグでの順番入れ替えができます。</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="master-table">
+              <thead>
+                <tr>
+                  <th class="master-move-col">移動</th>
+                  <th>種類</th>
+                  <th>分類</th>
+                  <th>名称</th>
+                  <th>修正</th>
+                  <th>分類変更</th>
+                  <th>削除</th>
+                </tr>
+              </thead>
+              <tbody id="masterTbody"></tbody>
+            </table>
+            <div id="emptyMasters" class="empty-state hidden">マスタがありません。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="settingsScreen" class="screen">
+      <div class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>設定</h2>
+            <div class="subtext">データのバックアップ、復元、新しい会計期への移行を行います。</div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-column">
+            <div class="setting-box">
+              <h3>画像/PDFフォルダ設定</h3>
+              <p class="subtext">取引入力の画像/PDF「選択」ボタンで使うフォルダを設定します。対応ブラウザでは、指定フォルダ内の画像/PDFから選択できます。</p>
+              <div class="button-row">
+                <button type="button" class="btn-secondary" id="setImageFolderBtn">画像/PDFフォルダ設定</button>
+                <button type="button" class="btn-outline" id="clearImageFolderBtn">設定解除</button>
+              </div>
+              <div class="folder-status" id="imageFolderStatus">画像/PDFフォルダ：未設定</div>
+            </div>
+          </div>
+
+          <div class="settings-column">
+            <div class="setting-box">
+              <h3>バックアップ・復旧</h3>
+              <p class="subtext">バックアップ時と復旧時に、現在の保存先フォルダを表示します。復旧はバックアップJSONから現在のデータを上書きします。</p>
+              <div class="button-row">
+                <button type="button" class="btn-primary" id="backupToFolderBtnMain">バックアップ</button>
+                <button type="button" class="btn-secondary" id="restoreBackupBtn">バックアップから復旧</button>
+<button type="button" class="btn-outline" id="downloadBackupDirectBtn">JSONをダウンロード</button>
+<button type="button" class="btn-outline" id="importBackupDirectBtn">JSONを直接選択</button>
+              </div>
+              <div class="folder-status" id="backupFolderStatusMain">保存先：未設定</div>
+              <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+            </div>
+
+            <div class="setting-box">
+              <h3>保存フォルダ設定</h3>
+              <p class="subtext">バックアップの保存先フォルダを設定します。対応ブラウザでは、指定フォルダへ直接バックアップを書き出します。</p>
+              <div class="button-row">
+                <button type="button" class="btn-secondary" id="setBackupFolderBtn">保存先設定</button>
+                <button type="button" class="btn-outline" id="clearBackupFolderBtn">設定解除</button>
+              </div>
+              <div class="folder-status" id="backupFolderStatusSettings">保存先：未設定</div>
+            </div>
+          </div>
+
+          <div class="settings-column">
+            <div class="setting-box">
+              <h3>アプリ名</h3>
+              <p class="subtext">左上に表示するアプリ名を変更します。変更後は次回起動時も同じ名前で表示されます。</p>
+              <label for="appNameInput">表示名</label>
+              <input type="text" id="appNameInput" autocomplete="off">
+              <div class="button-row" style="margin-top: 10px;">
+                <button type="button" class="btn-primary" id="saveAppNameBtn">アプリ名を保存</button>
+              </div>
+            </div>
+
+            <div class="setting-box">
+              <h3>新しい会計期に移る</h3>
+              <p class="subtext">WEB試用版では、新しい会計期用HTMLの作成を停止しています。会計データを含むHTMLの誤公開を防ぐためです。</p>
+              <button type="button" class="btn-secondary" id="copyAppBtn" disabled>新しい会計期に移る（未対応）</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="receiptModal" class="receipt-modal" aria-hidden="true">
+    <div class="receipt-modal-card" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+      <div class="receipt-modal-header">
+        <div id="receiptModalTitle">根拠画像</div>
+        <button type="button" class="btn-outline btn-mini" id="closeReceiptModalBtn">閉じる</button>
+      </div>
+      <div class="receipt-modal-body">
+        <div id="receiptModalImages" class="receipt-gallery"></div>
+      </div>
+      <div class="receipt-modal-actions">
+        <button type="button" class="btn-primary" id="printReceiptBtn">印刷</button>
+        <button type="button" class="btn-outline" id="closeReceiptModalFooterBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="backupRestoreModal" class="receipt-modal" aria-hidden="true">
+    <div class="receipt-modal-card" role="dialog" aria-modal="true" aria-labelledby="backupRestoreModalTitle">
+      <div class="receipt-modal-header">
+        <div id="backupRestoreModalTitle">バックアップから復旧</div>
+        <button type="button" class="btn-outline btn-mini" id="closeBackupRestoreModalBtn">閉じる</button>
+      </div>
+      <div class="receipt-modal-body" style="background:#ffffff;">
+        <div class="backup-restore-note" id="backupRestoreFolderLabel">保存先フォルダ内のバックアップデータを選択してください。</div>
+        <div class="backup-restore-list">
+          <label for="backupFileSelect">復旧するバックアップデータ</label>
+          <select id="backupFileSelect" class="backup-file-select" size="10"></select>
+          <div class="backup-file-detail" id="backupFileDetail">データを選択してください。</div>
+        </div>
+      </div>
+      <div class="receipt-modal-actions">
+        <button type="button" class="btn-primary" id="executeBackupRestoreBtn">選択したデータで復旧</button>
+        <button type="button" class="btn-outline" id="closeBackupRestoreModalFooterBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="receiptFolderModal" class="receipt-modal" aria-hidden="true">
+    <div class="receipt-modal-card" role="dialog" aria-modal="true" aria-labelledby="receiptFolderModalTitle">
+      <div class="receipt-modal-header">
+        <div id="receiptFolderModalTitle">画像/PDFフォルダから選択</div>
+        <button type="button" class="btn-outline btn-mini" id="closeReceiptFolderModalBtn">閉じる</button>
+      </div>
+      <div class="receipt-modal-body" style="background:#fff;">
+        <div class="backup-restore-note" id="receiptFolderLabel">画像/PDFフォルダ内のファイルを選択してください。複数選択できます。</div>
+        <div class="backup-restore-list">
+          <label for="receiptFolderImageSelect">追加する画像/PDF</label>
+          <select id="receiptFolderImageSelect" class="backup-file-select" size="10" multiple></select>
+          <div class="backup-file-detail" id="receiptFolderImageDetail">画像/PDFを選択してください。</div>
+        </div>
+      </div>
+      <div class="receipt-modal-actions">
+        <button type="button" class="btn-primary" id="executeReceiptFolderSelectBtn">選択した画像/PDFを追加</button>
+        <button type="button" class="btn-outline" id="closeReceiptFolderModalFooterBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    const DEFAULT_APP_NAME = '金銭出納帳アプリ';
+    const APP_INSTANCE_ID = 'cash-ledger-app-20260701-original';
+    const STORAGE_KEY = 'cashLedgerData::' + APP_INSTANCE_ID;
+    const INITIAL_APP_DATA = null;
+    const BACKUP_DIRECTORY_DB_NAME = 'cashLedgerBackupDirectoryDB';
+    const BACKUP_DIRECTORY_STORE_NAME = 'settings';
+    const BACKUP_DIRECTORY_KEY = 'backupDirectoryHandle::' + APP_INSTANCE_ID;
+    const IMAGE_DIRECTORY_KEY = 'imageDirectoryHandle::' + APP_INSTANCE_ID;
+    const ATTACHMENT_DB_NAME = 'cashLedgerAttachmentDB::' + APP_INSTANCE_ID;
+    const ATTACHMENT_STORE_NAME = 'attachments';
+    const ATTACHMENT_DB_VERSION = 1;
+
+    const TYPE_LABELS = {
+      income: '入金',
+      expense: '出金',
+      transfer: '移動'
+    };
+
+    const EXCLUDED_INCOME_DETAIL_ACCOUNTS = ['短期借入金'];
+    const EXCLUDED_EXPENSE_DETAIL_ACCOUNTS = ['短期借入_返済'];
+
+    const CLASS_LABELS = {
+      income: '入金用',
+      expense: '出金用',
+      transfer: '資金移動用'
+    };
+
+    const KIND_LABELS = {
+      accounts: '勘定科目',
+      journals: '仕訳科目',
+      funds: '資金区分'
+    };
+
+    const defaultData = () => ({
+      version: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      transactions: [],
+      masters: {
+        accounts: { income: [], expense: [], transfer: [] },
+        journals: { income: [], expense: [], transfer: [] },
+        funds: []
+      },
+      settings: {
+        appName: DEFAULT_APP_NAME
+      }
+    });
+
+    let appData = loadData();
+    let dragState = null;
+    let masterDragState = null;
+    let initialLatestScrollDone = false;
+    let activeFilters = { start: '', end: '', type: '', receipt: '', account: '', fund: '', keyword: '' };
+    let currentReceiptImages = [];
+    let backupDirectoryHandle = null;
+    let imageDirectoryHandle = null;
+    let backupRestoreCandidates = [];
+    let receiptFolderCandidates = [];
+    let pendingReceiptFolderImages = [];
+    let attachmentSaveQueue = Promise.resolve();
+    const persistedAttachmentIds = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      bindEvents();
+      setTodayIfBlank();
+      applyAppName();
+      // 画像の移行処理中も入力画面をすぐ表示する。
+      showTab('inputScreen');
+      setTimeout(() => scrollToLatestRecord(true), 120);
+      await hydrateReceiptImages();
+      // 旧版でlocalStorage内に保存されていた画像を、初回起動時にIndexedDBへ自動移行する。
+      await saveData();
+      refreshAll();
+      initializeBackupDirectory();
+      initializeImageDirectory();
+    });
+
+    function bindEvents() {
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.addEventListener('click', () => showTab(btn.dataset.tab));
+      });
+
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('button, .button-like, .receipt-select-btn, .receipt-remove-btn');
+        if (!button || button.disabled) return;
+        button.classList.remove('button-clicked');
+        void button.offsetWidth;
+        button.classList.add('button-clicked');
+        setTimeout(() => button.classList.remove('button-clicked'), 180);
+      });
+
+      $('txType').addEventListener('change', () => {
+        updateTypeFields();
+        updateDatalists();
+      });
+
+      $('transactionForm').addEventListener('submit', handleTransactionSubmit);
+      $('selectReceiptImageBtn').addEventListener('click', openReceiptImageSelector);
+      $('receiptImage').addEventListener('change', () => updateReceiptInputStatus());
+      ['txDate', 'account', 'memo'].forEach(id => {
+        $(id).addEventListener('input', () => updateReceiptInputStatus());
+      });
+      $('removeReceiptBtn').addEventListener('click', markReceiptForRemoval);
+      $('closeReceiptModalBtn').addEventListener('click', closeReceiptModal);
+      $('closeReceiptModalFooterBtn').addEventListener('click', closeReceiptModal);
+      $('receiptModal').addEventListener('click', (event) => { if (event.target.id === 'receiptModal') closeReceiptModal(); });
+      $('printReceiptBtn').addEventListener('click', printCurrentReceiptImages);
+      $('clearFormBtn').addEventListener('click', clearTransactionForm);
+      $('cancelEditBtn').addEventListener('click', clearTransactionForm);
+      $('printListBtn').addEventListener('click', printFilteredTransactions);
+
+      $('applyFilterBtn').addEventListener('click', applyFilters);
+      $('filterType').addEventListener('change', () => {
+        updateFilterAccountOptions();
+        applyFilters();
+      });
+      ['filterStart', 'filterEnd', 'filterReceipt', 'filterAccount', 'filterFund', 'filterKeyword'].forEach(id => {
+        $(id).addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            applyFilters();
+          }
+        });
+      });
+      $('clearFilterBtn').addEventListener('click', clearFilters);
+
+      $('masterKind').addEventListener('change', updateMasterClassVisibility);
+      $('addMasterBtn').addEventListener('click', addMasterFromForm);
+
+      $('backupToFolderBtnMain').addEventListener('click', backupToConfiguredFolder);
+      $('setBackupFolderBtn').addEventListener('click', selectBackupDirectory);
+      $('clearBackupFolderBtn').addEventListener('click', clearBackupDirectorySetting);
+      $('restoreBackupBtn').addEventListener('click', restoreFromConfiguredBackup);
+      $('closeBackupRestoreModalBtn').addEventListener('click', closeBackupRestoreModal);
+      $('closeBackupRestoreModalFooterBtn').addEventListener('click', closeBackupRestoreModal);
+      $('backupRestoreModal').addEventListener('click', (event) => { if (event.target.id === 'backupRestoreModal') closeBackupRestoreModal(); });
+      $('backupFileSelect').addEventListener('change', updateSelectedBackupFileDetail);
+      $('executeBackupRestoreBtn').addEventListener('click', executeSelectedBackupRestore);
+      $('setImageFolderBtn').addEventListener('click', selectImageDirectory);
+      $('clearImageFolderBtn').addEventListener('click', clearImageDirectorySetting);
+      $('closeReceiptFolderModalBtn').addEventListener('click', closeReceiptFolderModal);
+      $('closeReceiptFolderModalFooterBtn').addEventListener('click', closeReceiptFolderModal);
+      $('receiptFolderModal').addEventListener('click', (event) => { if (event.target.id === 'receiptFolderModal') closeReceiptFolderModal(); });
+      $('receiptFolderImageSelect').addEventListener('change', updateSelectedReceiptFolderDetail);
+      $('executeReceiptFolderSelectBtn').addEventListener('click', executeReceiptFolderSelect);
+      $('importFile').addEventListener('change', importData);
+      $('downloadBackupDirectBtn').addEventListener('click', exportData);
+      $('importBackupDirectBtn').addEventListener('click', () => $('importFile').click());
+      // WEB試用版では新会計期HTMLの生成を無効化。
+      $('saveAppNameBtn').addEventListener('click', saveAppNameFromSettings);
+      $('appNameInput').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          saveAppNameFromSettings();
+        }
+      });
+
+      setupInputNormalizers();
+
+      window.addEventListener('resize', () => drawMonthlyChart());
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw && INITIAL_APP_DATA) return normalizeData(INITIAL_APP_DATA);
+        if (!raw) return defaultData();
+        const parsed = JSON.parse(raw);
+        return normalizeData(parsed);
+      } catch (error) {
+        console.error(error);
+        alert('保存データの読み込みに失敗しました。新しいデータで開始します。');
+        return defaultData();
+      }
+    }
+
+    function normalizeData(data) {
+      const base = defaultData();
+      const normalized = {
+        ...base,
+        ...data,
+        transactions: Array.isArray(data.transactions) ? data.transactions : [],
+        masters: {
+          accounts: {
+            income: asStringArray(data?.masters?.accounts?.income),
+            expense: asStringArray(data?.masters?.accounts?.expense),
+            transfer: asStringArray(data?.masters?.accounts?.transfer)
+          },
+          journals: {
+            income: asStringArray(data?.masters?.journals?.income),
+            expense: asStringArray(data?.masters?.journals?.expense),
+            transfer: asStringArray(data?.masters?.journals?.transfer)
+          },
+          funds: asStringArray(data?.masters?.funds)
+        },
+        settings: {
+          appName: normalizeTextCell(data?.settings?.appName || data?.appName || DEFAULT_APP_NAME) || DEFAULT_APP_NAME
+        }
+      };
+
+      normalized.transactions = normalized.transactions.map((tx, index) => ({
+        id: tx.id || makeId(),
+        date: tx.date || todayString(),
+        type: tx.type || 'expense',
+        fund: tx.fund || '',
+        transferFrom: tx.transferFrom || '',
+        transferTo: tx.transferTo || '',
+        account: tx.account || '',
+        journal: tx.journal || '',
+        description: tx.description || '',
+        income: toNumber(tx.income),
+        expense: toNumber(tx.expense),
+        transferAmount: toNumber(tx.transferAmount),
+        memo: tx.memo || '',
+        receiptImages: normalizeReceiptImages(tx.receiptImages || tx.receiptImage),
+        dayOrder: Number.isFinite(Number(tx.dayOrder)) ? Number(tx.dayOrder) : index + 1,
+        balance: toNumber(tx.balance)
+      }));
+
+      normalizeDayOrders(normalized.transactions);
+      recalcBalances(normalized.transactions);
+      return normalized;
+    }
+
+    function saveData() {
+      appData.updatedAt = new Date().toISOString();
+      const prepared = prepareAppDataForStorage();
+      // 画像本体の保存完了後に参照情報を更新し、移行途中の画像消失を防ぐ。
+      const operation = attachmentSaveQueue.then(async () => {
+        await syncAttachmentStore(prepared.records, prepared.activeIds);
+        // 容量の小さいlocalStorageには、取引情報と画像参照だけを保存する。
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared.data));
+      });
+      attachmentSaveQueue = operation.catch(() => false);
+      return operation.then(() => true).catch(error => {
+        console.error(error);
+        alert('保存に失敗しました。ブラウザの空き容量を確認して、もう一度保存してください。取引の入力内容は画面に残っています。');
+        return false;
+      });
+    }
+
+    function makeAttachmentId() {
+      if (window.crypto?.randomUUID) return 'attachment-' + window.crypto.randomUUID();
+      return 'attachment-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    }
+
+    function prepareAppDataForStorage() {
+      const records = [];
+      const activeIds = new Set();
+
+      appData.transactions.forEach(tx => {
+        tx.receiptImages = normalizeReceiptImages(tx.receiptImages || tx.receiptImage).map(image => {
+          if (!image.storageId) image.storageId = makeAttachmentId();
+          activeIds.add(image.storageId);
+          if (image.data && !persistedAttachmentIds.has(image.storageId)) {
+            records.push({ id: image.storageId, data: image.data, updatedAt: image.updatedAt || new Date().toISOString() });
+          }
+          return image;
+        });
+        delete tx.receiptImage;
+      });
+
+      const data = JSON.parse(JSON.stringify(appData));
+      data.transactions.forEach(tx => {
+        tx.receiptImages = (tx.receiptImages || []).map(image => {
+          const metadata = { ...image };
+          delete metadata.data;
+          return metadata;
+        });
+        delete tx.receiptImage;
+      });
+      return { data, records, activeIds };
+    }
+
+    function openAttachmentDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(ATTACHMENT_DB_NAME, ATTACHMENT_DB_VERSION);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(ATTACHMENT_STORE_NAME)) {
+            db.createObjectStore(ATTACHMENT_STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function syncAttachmentStore(records, activeIds) {
+      if (!window.indexedDB) throw new Error('IndexedDB is not available');
+      const db = await openAttachmentDB();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(ATTACHMENT_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(ATTACHMENT_STORE_NAME);
+          records.forEach(record => store.put(record));
+          const cursorRequest = store.openCursor();
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (!cursor) return;
+            if (!activeIds.has(String(cursor.key))) {
+              persistedAttachmentIds.delete(String(cursor.key));
+              cursor.delete();
+            }
+            cursor.continue();
+          };
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('画像保存が中断されました'));
+        });
+        records.forEach(record => persistedAttachmentIds.add(record.id));
+      } finally {
+        db.close();
+      }
+    }
+
+    async function readAttachmentData(storageId) {
+      const db = await openAttachmentDB();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(ATTACHMENT_STORE_NAME, 'readonly');
+          const request = tx.objectStore(ATTACHMENT_STORE_NAME).get(storageId);
+          request.onsuccess = () => resolve(request.result?.data || '');
+          request.onerror = () => reject(request.error);
+        });
+      } finally {
+        db.close();
+      }
+    }
+
+    async function hydrateReceiptImages() {
+      if (!window.indexedDB) return;
+      let missingCount = 0;
+      const images = [];
+      appData.transactions.forEach(tx => {
+        tx.receiptImages = normalizeReceiptImages(tx.receiptImages || tx.receiptImage);
+        delete tx.receiptImage;
+        tx.receiptImages.forEach(image => images.push(image));
+      });
+
+      await Promise.all(images.map(async image => {
+        if (image.data || !image.storageId) return;
+        try {
+          image.data = await readAttachmentData(image.storageId);
+          if (image.data) persistedAttachmentIds.add(image.storageId);
+          else missingCount += 1;
+        } catch (error) {
+          console.error(error);
+          missingCount += 1;
+        }
+      }));
+
+      if (missingCount) {
+        alert(`${missingCount}件の画像/PDF本体を読み込めませんでした。バックアップがある場合は、設定画面から復旧してください。`);
+      }
+    }
+
+    function asStringArray(value) {
+      if (!Array.isArray(value)) return [];
+      return [...new Set(value.map(v => String(v || '').trim()).filter(Boolean))];
+    }
+
+    function toNumber(value) {
+      if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+      const text = normalizeHalfWidthAlnum(value)
+        .replace(/,/g, '')
+        .replace(/[￥¥円\s]/g, '')
+        .replace(/[^0-9.-]/g, '');
+      if (!text || text === '-' || text === '.' || text === '-.') return 0;
+      const n = Number(text);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function normalizeHalfWidthAlnum(value) {
+      return String(value ?? '').normalize('NFKC');
+    }
+
+    function normalizeAmountRaw(value) {
+      return normalizeHalfWidthAlnum(value).replace(/[^0-9]/g, '');
+    }
+
+    function formatAmountInputValue(value) {
+      const raw = normalizeAmountRaw(value);
+      if (!raw) return '';
+      return Number(raw).toLocaleString('ja-JP');
+    }
+
+    function normalizeKanaText(value) {
+      return String(value ?? '').replace(/[｡-ﾟ]+/g, part => part.normalize('NFKC'));
+    }
+
+    function normalizeTextCell(value) {
+      return normalizeKanaText(value).replace(/　+/g, ' ').trim();
+    }
+
+    function normalizeAccountingName(value) {
+      return normalizeTextCell(value).normalize('NFKC').replace(/\s+/g, '');
+    }
+
+    function isCarryoverAccount(accountName) {
+      return normalizeAccountingName(accountName).startsWith('繰越金');
+    }
+
+    function normalizeSearchText(value) {
+      return normalizeTextCell(value).toLowerCase();
+    }
+
+    function splitKeywordConditions(value) {
+      return normalizeSearchText(value)
+        .split(/[＿_\s]+/)
+        .map(word => word.trim())
+        .filter(Boolean);
+    }
+
+    function isExcludedIncomeDetailAccount(accountName) {
+      const normalized = normalizeAccountingName(accountName);
+      if (isCarryoverAccount(normalized)) return true;
+      return EXCLUDED_INCOME_DETAIL_ACCOUNTS.some(name => normalizeAccountingName(name) === normalized);
+    }
+
+    function isExcludedExpenseDetailAccount(accountName) {
+      const normalized = normalizeAccountingName(accountName);
+      return EXCLUDED_EXPENSE_DETAIL_ACCOUNTS.some(name => normalizeAccountingName(name) === normalized);
+    }
+
+    function setupInputNormalizers() {
+      ['incomeAmount', 'expenseAmount', 'transferAmount'].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        el.addEventListener('input', () => {
+          const normalized = normalizeAmountRaw(el.value);
+          if (el.value !== normalized) el.value = normalized;
+        });
+        el.addEventListener('blur', () => {
+          el.value = formatAmountInputValue(el.value);
+        });
+        el.addEventListener('focus', () => {
+          el.value = normalizeAmountRaw(el.value);
+        });
+      });
+
+      ['account', 'fund', 'transferFrom', 'transferTo', 'memo', 'filterAccount', 'filterFund', 'filterKeyword', 'masterName', 'appNameInput'].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        const normalize = () => {
+          const normalized = normalizeKanaText(el.value);
+          if (el.value !== normalized) el.value = normalized;
+        };
+        el.addEventListener('blur', normalize);
+        el.addEventListener('change', normalize);
+      });
+    }
+
+    function makeId() {
+      if (crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'tx-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    }
+
+    function todayString() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function setTodayIfBlank() {
+      if (!$('txDate').value) $('txDate').value = todayString();
+    }
+
+    function focusTransactionDateCell() {
+      const el = $('txDate');
+      if (!el) return;
+      try {
+        el.focus({ preventScroll: true });
+      } catch (error) {
+        el.focus();
+      }
+    }
+
+
+    function getAppName() {
+      const name = normalizeTextCell(appData?.settings?.appName || DEFAULT_APP_NAME);
+      return name || DEFAULT_APP_NAME;
+    }
+
+    function applyAppName() {
+      const name = getAppName();
+      const titleEl = $('appTitleText');
+      if (titleEl) titleEl.textContent = name;
+      const inputEl = $('appNameInput');
+      if (inputEl && document.activeElement !== inputEl) inputEl.value = name;
+      document.title = name;
+    }
+
+    function saveAppNameFromSettings() {
+      const nextName = normalizeTextCell($('appNameInput').value) || DEFAULT_APP_NAME;
+      appData.settings = { ...(appData.settings || {}), appName: nextName };
+      saveData();
+      applyAppName();
+      toast('アプリ名を変更しました。');
+    }
+
+    function showTab(tabId) {
+      if (tabId === 'listScreen') tabId = 'inputScreen';
+      document.querySelectorAll('.screen').forEach(section => section.classList.toggle('active', section.id === tabId));
+      document.querySelectorAll('.tab-button').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+
+      if (tabId === 'inputScreen') {
+        updateTypeFields();
+        updateDatalists();
+        renderTransactions();
+        setTimeout(() => scrollToLatestRecord(!initialLatestScrollDone), 80);
+        initialLatestScrollDone = true;
+      }
+      if (tabId === 'dashboardScreen') renderDashboard();
+      if (tabId === 'masterScreen') renderMasters();
+    }
+
+    function refreshAll() {
+      normalizeDayOrders(appData.transactions);
+      recalcBalances(appData.transactions);
+      saveData();
+      applyAppName();
+      updateTypeFields();
+      updateDatalists();
+      updateFilterAccountOptions();
+      renderTransactions();
+      renderDashboard();
+      renderMasters();
+    }
+
+    function updateTypeFields() {
+      const type = $('txType').value;
+      const isTransfer = type === 'transfer';
+      document.querySelectorAll('.transfer-field').forEach(el => el.classList.toggle('hidden', !isTransfer));
+      document.querySelectorAll('.normal-fund-field').forEach(el => el.classList.toggle('hidden', isTransfer));
+
+      $('incomeAmount').disabled = type !== 'income';
+      $('expenseAmount').disabled = type !== 'expense';
+      if (type !== 'income') $('incomeAmount').value = '';
+      if (type !== 'expense') $('expenseAmount').value = '';
+      if (!isTransfer) $('transferAmount').value = '';
+    }
+
+    async function handleTransactionSubmit(event) {
+      event.preventDefault();
+      const tx = await collectTransactionForm();
+      if (!tx) return;
+
+      const editingId = $('editingId').value;
+      if (editingId) {
+        const idx = appData.transactions.findIndex(item => item.id === editingId);
+        if (idx >= 0) {
+          tx.id = editingId;
+          const old = appData.transactions[idx];
+          tx.dayOrder = old.date === tx.date ? old.dayOrder : nextDayOrder(tx.date);
+          appData.transactions[idx] = tx;
+          toast('取引を更新しました。');
+        }
+      } else {
+        tx.id = makeId();
+        tx.dayOrder = nextDayOrder(tx.date);
+        appData.transactions.push(tx);
+        toast('取引を保存しました。');
+      }
+
+      addAutoMasters(tx);
+      normalizeDayOrders(appData.transactions);
+      recalcBalances(appData.transactions);
+      const saved = await saveData();
+      if (!saved) return;
+      clearTransactionForm(false);
+      refreshAll();
+      showTab('inputScreen');
+      setTimeout(() => {
+        scrollToRecord(tx.id);
+        focusTransactionDateCell();
+      }, 150);
+    }
+
+    async function collectTransactionForm() {
+      const date = $('txDate').value;
+      const type = $('txType').value;
+      const account = normalizeTextCell($('account').value);
+      const journal = normalizeTextCell($('journal').value);
+      const description = normalizeTextCell($('description').value);
+      const memo = normalizeTextCell($('memo').value);
+      $('account').value = account;
+      $('journal').value = journal;
+      $('description').value = description;
+      $('memo').value = memo;
+      const income = toNumber($('incomeAmount').value);
+      const expense = toNumber($('expenseAmount').value);
+      const transferAmount = toNumber($('transferAmount').value);
+      let fund = normalizeTextCell($('fund').value);
+      let transferFrom = normalizeTextCell($('transferFrom').value);
+      let transferTo = normalizeTextCell($('transferTo').value);
+      $('fund').value = fund;
+      $('transferFrom').value = transferFrom;
+      $('transferTo').value = transferTo;
+
+      if (!date) {
+        alert('取引日を入力してください。');
+        $('txDate').focus();
+        return null;
+      }
+
+      if (type === 'income') {
+        if (!fund) {
+          alert('資金区分を入力してください。');
+          $('fund').focus();
+          return null;
+        }
+        if (income <= 0) {
+          alert('入金額を入力してください。');
+          $('incomeAmount').focus();
+          return null;
+        }
+      }
+
+      if (type === 'expense') {
+        if (!fund) {
+          alert('資金区分を入力してください。');
+          $('fund').focus();
+          return null;
+        }
+        if (expense <= 0) {
+          alert('出金額を入力してください。');
+          $('expenseAmount').focus();
+          return null;
+        }
+      }
+
+      if (type === 'transfer') {
+        if (!transferFrom) {
+          alert('移動元を入力してください。');
+          $('transferFrom').focus();
+          return null;
+        }
+        if (!transferTo) {
+          alert('移動先を入力してください。');
+          $('transferTo').focus();
+          return null;
+        }
+        if (transferFrom === transferTo) {
+          alert('移動元と移動先は別の資金区分にしてください。');
+          $('transferTo').focus();
+          return null;
+        }
+        if (transferAmount <= 0) {
+          alert('移動額を入力してください。');
+          $('transferAmount').focus();
+          return null;
+        }
+        fund = `${transferFrom} → ${transferTo}`;
+      }
+
+      const tx = {
+        id: '',
+        date,
+        type,
+        fund,
+        transferFrom,
+        transferTo,
+        account,
+        journal,
+        description,
+        income: type === 'income' ? income : 0,
+        expense: type === 'expense' ? expense : 0,
+        transferAmount: type === 'transfer' ? transferAmount : 0,
+        memo,
+        receiptImages: await collectReceiptImagesForSave(),
+        dayOrder: 0,
+        balance: 0
+      };
+
+      applyReceiptImageFileNames(tx);
+      return tx;
+    }
+
+
+    function normalizeReceiptImage(image) {
+      if (!image || typeof image !== 'object') return null;
+      const rawData = String(image.data || '');
+      const data = /^data:(?:image\/(?:jpeg|jpg|png|webp|gif|bmp|x-ms-bmp)|application\/pdf);base64,[A-Za-z0-9+/=\r\n]+$/i.test(rawData) ? rawData : '';
+      const storageId = String(image.storageId || image.attachmentId || '');
+      const type = String(image.type || '').toLowerCase();
+      const fileName = String(image.originalName || image.name || '').toLowerCase();
+      const isPdf = type.includes('pdf') || data.startsWith('data:application/pdf') || fileName.endsWith('.pdf');
+      const isImage = type.startsWith('image/') || data.startsWith('data:image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(fileName);
+      if ((!data && !storageId) || (!isImage && !isPdf)) return null;
+      return {
+        name: String(image.name || (isPdf ? 'PDF' : '画像')),
+        originalName: String(image.originalName || image.name || ''),
+        type: String(image.type || (isPdf ? 'application/pdf' : 'image/jpeg')),
+        size: toNumber(image.size),
+        updatedAt: image.updatedAt || new Date().toISOString(),
+        storageId,
+        data
+      };
+    }
+
+    function normalizeReceiptImages(value) {
+      const source = Array.isArray(value) ? value : (value ? [value] : []);
+      return source.map(normalizeReceiptImage).filter(Boolean);
+    }
+
+    function getReceiptImages(tx) {
+      if (!tx) return [];
+      return normalizeReceiptImages(tx.receiptImages || tx.receiptImage);
+    }
+
+    function hasReceiptImages(tx) {
+      return getReceiptImages(tx).length > 0;
+    }
+
+    function applyReceiptImageFileNames(tx) {
+      if (!tx) return;
+      const images = getReceiptImages(tx);
+      tx.receiptImages = images.map((image, index) => ({
+        ...image,
+        name: makeReceiptFileName(tx, image, index, images.length)
+      }));
+      delete tx.receiptImage;
+    }
+
+    function makeReceiptFileName(tx, image = null, index = 0, total = 1) {
+      const date = sanitizeFileNamePart(tx?.date || todayString(), '日付未入力', 18);
+      const account = sanitizeFileNamePart(tx?.account || '', '科目未入力', 30);
+      const memo = sanitizeFileNamePart(tx?.memo || '', 'メモなし', 50);
+      const ext = getReceiptImageExtension(image);
+      const suffix = total > 1 ? '_' + String(index + 1).padStart(2, '0') : '';
+      return `${date}_${account}_${memo}${suffix}.${ext}`;
+    }
+
+    function sanitizeFileNamePart(value, fallback, maxLength) {
+      const text = String(value || '').trim()
+        .replace(/[\/:*?"<>|]/g, '・')
+        .replace(/[\u0000-\u001f\u007f]/g, '')
+        .replace(/\s+/g, ' ')
+        .replace(/^[. ]+|[. ]+$/g, '');
+      const safe = text || fallback;
+      return safe.length > maxLength ? safe.slice(0, maxLength) : safe;
+    }
+
+    function getReceiptImageExtension(image = null) {
+      const type = String(image?.type || '').toLowerCase();
+      if (type.includes('pdf')) return 'pdf';
+      if (type.includes('png')) return 'png';
+      if (type.includes('webp')) return 'webp';
+      if (type.includes('gif')) return 'gif';
+      if (type.includes('jpeg') || type.includes('jpg')) return 'jpg';
+      const name = String(image?.originalName || image?.name || '').toLowerCase();
+      const match = name.match(/\.([a-z0-9]{2,5})$/);
+      if (match && ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif'].includes(match[1])) return match[1] === 'jpeg' ? 'jpg' : match[1];
+      return 'jpg';
+    }
+
+    function isPdfReceipt(image) {
+      const type = String(image?.type || '').toLowerCase();
+      const data = String(image?.data || '');
+      const name = String(image?.name || image?.originalName || '').toLowerCase();
+      return type.includes('pdf') || data.startsWith('data:application/pdf') || name.endsWith('.pdf');
+    }
+
+    function receiptPreviewHtml(image) {
+      if (!image?.data) {
+        return '<div class="receipt-pdf-fallback">画像/PDF本体を読み込めません。バックアップから復旧してください。</div>';
+      }
+      if (isPdfReceipt(image)) {
+        return `
+          <object data="${image.data}" type="application/pdf">
+            <div class="receipt-pdf-fallback">PDFプレビューを表示できません。保存して確認してください。</div>
+          </object>
+        `;
+      }
+      return `<img src="${image.data}" alt="${escapeHtml(image.name || '画像')}">`;
+    }
+
+    async function collectReceiptImagesForSave() {
+      const editingId = $('editingId').value;
+      const oldTx = editingId ? appData.transactions.find(item => item.id === editingId) : null;
+      const oldImages = oldTx ? getReceiptImages(oldTx) : [];
+      const files = Array.from($('receiptImage').files || []);
+      const pendingImages = normalizeReceiptImages(pendingReceiptFolderImages);
+
+      if ($('receiptRemove').value === '1' && !files.length && !pendingImages.length) return [];
+      if (!files.length && !pendingImages.length) return oldImages;
+
+      try {
+        const loaded = [...pendingImages];
+        for (const file of files) {
+          loaded.push(await imageFileToStoredImage(file));
+        }
+        return $('receiptRemove').value === '1' ? loaded : [...oldImages, ...loaded];
+      } catch (error) {
+        console.error(error);
+        alert(error.message || '画像/PDFの読み込みに失敗しました。');
+        $('receiptImage').focus();
+        throw error;
+      }
+    }
+
+    function updateReceiptInputStatus(existingImages = null) {
+      $('receiptStatus').textContent = '';
+      const files = Array.from($('receiptImage').files || []);
+      const pendingCount = normalizeReceiptImages(pendingReceiptFolderImages).length;
+      if (files.length || pendingCount) {
+        $('receiptRemove').value = '0';
+        const count = files.length + pendingCount;
+        $('receiptImage').title = `${count}件選択中`;
+        const btn = $('selectReceiptImageBtn');
+        if (btn) btn.textContent = `${count}件選択中`;
+        return;
+      }
+      const editingId = $('editingId').value;
+      const oldTx = editingId ? appData.transactions.find(item => item.id === editingId) : null;
+      const savedImages = normalizeReceiptImages(existingImages || (oldTx ? oldTx.receiptImages || oldTx.receiptImage : null));
+      $('receiptImage').title = savedImages.length ? `${savedImages.length}件保存済み` : '';
+      const btn = $('selectReceiptImageBtn');
+      if (btn) btn.textContent = '選択';
+    }
+
+    function markReceiptForRemoval() {
+      $('receiptImage').value = '';
+      pendingReceiptFolderImages = [];
+      $('receiptRemove').value = '1';
+      updateReceiptInputStatus();
+      toast('画像/PDFを削除予定にしました。保存または更新で反映されます。');
+    }
+
+    function imageFileToStoredImage(file) {
+      return new Promise((resolve, reject) => {
+        const fileType = String(file?.type || '').toLowerCase();
+        const fileName = String(file?.name || '').toLowerCase();
+        const isPdf = fileType.includes('pdf') || fileName.endsWith('.pdf');
+        const isImage = fileType.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(fileName);
+        const isPng = fileType.includes('png') || fileName.endsWith('.png');
+
+        if (!file || (!isImage && !isPdf)) {
+          reject(new Error('画像/PDFファイルを選択してください。'));
+          return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          reject(new Error('画像/PDFが大きすぎます。15MB以下のファイルを選択してください。'));
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('画像/PDFファイルを読み込めませんでした。'));
+        reader.onload = () => {
+          const originalDataUrl = String(reader.result || '');
+          if (isPdf) {
+            if (originalDataUrl.length > 4500000) {
+              reject(new Error('PDF容量が大きすぎます。小さいPDFを選択してください。'));
+              return;
+            }
+            resolve({ name: file.name, originalName: file.name, type: file.type || 'application/pdf', size: file.size, updatedAt: new Date().toISOString(), data: originalDataUrl });
+            return;
+          }
+
+          const img = new Image();
+          img.onerror = () => {
+            if (originalDataUrl.length > 4500000) {
+              reject(new Error('画像容量が大きすぎます。小さく撮影し直すか、圧縮した画像を選択してください。'));
+              return;
+            }
+            resolve({ name: file.name, originalName: file.name, type: file.type || (isPng ? 'image/png' : 'image/jpeg'), size: file.size, updatedAt: new Date().toISOString(), data: originalDataUrl });
+          };
+          img.onload = () => {
+            // 明細の数字を確認できる範囲を保ちつつ、保存容量を抑える。
+            const maxSide = 1000;
+            const ratio = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+            const width = Math.max(1, Math.round((img.width || 1) * ratio));
+            const height = Math.max(1, Math.round((img.height || 1) * ratio));
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            // 領収書・明細画像はPNG等もJPEGへ統一し、文字が読める限界に近い容量へ圧縮する。
+            const outputType = 'image/jpeg';
+            const data = canvas.toDataURL(outputType, 0.70);
+            if (data.length > 4500000) {
+              reject(new Error('画像容量が大きすぎます。小さく撮影し直すか、圧縮した画像を選択してください。'));
+              return;
+            }
+            resolve({ name: file.name, originalName: file.name, type: outputType, size: Math.round(data.length * 0.75), updatedAt: new Date().toISOString(), data });
+          };
+          img.src = originalDataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openReceiptModal(id) {
+      const tx = appData.transactions.find(item => item.id === id);
+      const images = getReceiptImages(tx);
+      if (!tx || !images.length) return;
+      applyReceiptImageFileNames(tx);
+      currentReceiptImages = getReceiptImages(tx);
+      $('receiptModalTitle').textContent = `${formatDate(tx.date)} ${tx.account || TYPE_LABELS[tx.type] || ''} の根拠画像（${currentReceiptImages.length}件）`;
+      $('receiptModalImages').innerHTML = currentReceiptImages.map((image, index) => `
+        <div class="receipt-item">
+          ${receiptPreviewHtml(image)}
+          <div class="receipt-file-name">${escapeHtml(image.name || (isPdfReceipt(image) ? 'PDF' : '画像'))}</div>
+        </div>
+      `).join('');
+      $('receiptModal').classList.add('active');
+      $('receiptModal').setAttribute('aria-hidden', 'false');
+    }
+
+    function closeReceiptModal() {
+      $('receiptModal').classList.remove('active');
+      $('receiptModal').setAttribute('aria-hidden', 'true');
+      $('receiptModalImages').innerHTML = '';
+      currentReceiptImages = [];
+    }
+
+    function downloadReceiptImage(index) {
+      const image = currentReceiptImages[index];
+      if (!image) return;
+      const a = document.createElement('a');
+      a.href = image.data;
+      a.download = image.name || (isPdfReceipt(image) ? `PDF_${todayString()}.pdf` : `画像_${todayString()}.jpg`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function downloadCurrentReceiptImage() {
+      if (!currentReceiptImages.length) return;
+      currentReceiptImages.forEach((_, index) => {
+        setTimeout(() => downloadReceiptImage(index), index * 120);
+      });
+    }
+
+    function printCurrentReceiptImages() {
+      if (!currentReceiptImages.length) {
+        alert('印刷する根拠画像がありません。');
+        return;
+      }
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        alert('印刷画面を開けませんでした。ブラウザのポップアップブロックを確認してください。');
+        return;
+      }
+      const title = escapeHtml($('receiptModalTitle').textContent || '根拠画像');
+      const generatedAt = new Date().toLocaleString('ja-JP');
+      const items = currentReceiptImages.map((image, index) => `
+        <section class="receipt-print-page">
+          <h2>${escapeHtml(image.name || (isPdfReceipt(image) ? 'PDF' : '画像'))}</h2>
+          <div class="receipt-print-body">
+            ${isPdfReceipt(image)
+              ? `<object data="${image.data}" type="application/pdf"><div class="pdf-print-box">PDFファイル<br>${escapeHtml(image.name || 'PDF')}</div></object>`
+              : `<img src="${image.data}" alt="${escapeHtml(image.name || '画像')}">`}
+          </div>
+          <div class="receipt-print-footer">${index + 1} / ${currentReceiptImages.length}</div>
+        </section>
+      `).join('');
+      printWindow.document.open();
+      printWindow.document.write(`<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>${title} 印刷</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #111827; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif; }
+  h1 { font-size: 14pt; margin: 0 0 2mm; }
+  .meta { font-size: 8pt; color: #4b5563; margin-bottom: 4mm; }
+  .receipt-print-page { page-break-after: always; min-height: 270mm; display: flex; flex-direction: column; }
+  .receipt-print-page:last-child { page-break-after: auto; }
+  h2 { font-size: 10pt; margin: 0 0 3mm; word-break: break-all; }
+  .receipt-print-body { flex: 1; border: 0.3mm solid #cbd5e1; background: #f8fafc; display: flex; align-items: center; justify-content: center; padding: 3mm; overflow: hidden; }
+  .receipt-print-body img { max-width: 100%; max-height: 250mm; object-fit: contain; display: block; }
+  .receipt-print-body object { width: 100%; height: 250mm; }
+  .pdf-print-box { width: 100%; padding: 30mm 5mm; border: 0.3mm dashed #9ca3af; text-align: center; font-weight: 800; word-break: break-all; }
+  .receipt-print-footer { margin-top: 2mm; text-align: right; font-size: 8pt; color: #6b7280; }
+</style>
+</head>
+<body>
+  <h1>${title}</h1>
+  <div class="meta">出力日時：${escapeHtml(generatedAt)}</div>
+  ${items}
+</body>
+</html>`);
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => printWindow.print(), 600);
+    }
+
+    function trimValue(id) {
+      return String($(id).value || '').trim();
+    }
+
+    function nextDayOrder(date) {
+      const sameDay = appData.transactions.filter(tx => tx.date === date);
+      if (!sameDay.length) return 1;
+      return Math.max(...sameDay.map(tx => toNumber(tx.dayOrder))) + 1;
+    }
+
+    function addAutoMasters(tx) {
+      if (tx.type === 'transfer') {
+        addMasterValue('funds', '', tx.transferFrom, false);
+        addMasterValue('funds', '', tx.transferTo, false);
+      } else {
+        addMasterValue('funds', '', tx.fund, false);
+      }
+      addMasterValue('accounts', tx.type, tx.account, false);
+      addMasterValue('journals', tx.type, tx.journal, false);
+    }
+
+    function clearTransactionForm(resetTab = true) {
+      $('transactionForm').reset();
+      $('editingId').value = '';
+      $('receiptImage').value = '';
+      pendingReceiptFolderImages = [];
+      $('receiptRemove').value = '0';
+      updateReceiptInputStatus();
+      $('saveTransactionBtn').textContent = '保存';
+      $('editStatus').classList.remove('active');
+      $('cancelEditBtn').classList.add('hidden');
+      setTodayIfBlank();
+      updateTypeFields();
+      updateDatalists();
+      if (resetTab) toast('フォームをクリアしました。');
+    }
+
+    function renderTransactions() {
+      normalizeDayOrders(appData.transactions);
+      recalcBalances(appData.transactions);
+
+      const tbody = $('transactionTbody');
+      tbody.innerHTML = '';
+      const filtered = getFilteredTransactions();
+      const latestId = getLatestTransactionId();
+
+      $('emptyTransactions').classList.toggle('hidden', filtered.length > 0);
+      $('transactionTable').classList.toggle('hidden', filtered.length === 0);
+
+      filtered.forEach(tx => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = tx.id;
+        tr.dataset.date = tx.date;
+        tr.title = 'クリックまたはEnterキーで再編集';
+        tr.tabIndex = 0;
+        tr.draggable = false;
+        if (tx.id === latestId) tr.classList.add('latest-row');
+
+        tr.innerHTML = `
+          <td class="cell-move">
+            <div class="move-control" title="同じ日付の中で並び替え">
+              <button type="button" class="btn-outline move-btn" data-action="move-up" data-id="${escapeHtml(tx.id)}" title="同じ日付内で1つ上へ">▲</button>
+              <span class="drag-handle" draggable="true" title="同じ日付内でドラッグして並び替え">☰</span>
+              <button type="button" class="btn-outline move-btn" data-action="move-down" data-id="${escapeHtml(tx.id)}" title="同じ日付内で1つ下へ">▼</button>
+            </div>
+          </td>
+          <td class="cell-date">${escapeHtml(formatDate(tx.date))}</td>
+          <td class="cell-type">${typeBadge(tx.type)}</td>
+          <td class="cell-fund">${escapeHtml(displayFund(tx))}</td>
+          <td class="cell-account">${escapeHtml(tx.account)}</td>
+          <td class="money income-text cell-income">${tx.type === 'income' ? formatMoney(tx.income) : ''}</td>
+          <td class="money expense-text cell-expense">${tx.type === 'expense' ? formatMoney(tx.expense) : tx.type === 'transfer' ? formatMoney(tx.transferAmount) : ''}</td>
+          <td class="money balance-text cell-balance">${formatMoney(tx.balance)}</td>
+          <td class="wrap-text cell-memo">${escapeHtml(tx.memo)}</td>
+          <td class="cell-receipt">${hasReceiptImages(tx) ? `<button type="button" class="receipt-chip" data-action="receipt" data-id="${escapeHtml(tx.id)}">有</button>` : '<span class="muted">無</span>'}</td>
+          <td class="cell-delete cell-action"><button type="button" class="btn-danger btn-mini" data-action="delete" data-id="${escapeHtml(tx.id)}">削除</button></td>
+        `;
+
+        const handle = tr.querySelector('.drag-handle');
+        if (handle) {
+          handle.addEventListener('dragstart', handleDragStart);
+          handle.addEventListener('dragend', handleDragEnd);
+        }
+        tr.addEventListener('dragover', handleDragOver);
+        tr.addEventListener('dragleave', handleDragLeave);
+        tr.addEventListener('drop', handleDrop);
+        tr.addEventListener('click', handleTransactionRowEditClick);
+        tr.addEventListener('keydown', handleTransactionRowEditKeydown);
+        tbody.appendChild(tr);
+      });
+
+      updateMoveButtonStates();
+
+      tbody.querySelectorAll('button[data-action="move-up"]').forEach(btn => {
+        btn.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          moveTransactionWithinDay(btn.dataset.id, -1);
+        });
+      });
+      tbody.querySelectorAll('button[data-action="move-down"]').forEach(btn => {
+        btn.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          moveTransactionWithinDay(btn.dataset.id, 1);
+        });
+      });
+      tbody.querySelectorAll('button[data-action="receipt"]').forEach(btn => {
+        btn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          openReceiptModal(btn.dataset.id);
+        });
+      });
+      tbody.querySelectorAll('button[data-action="delete"]').forEach(btn => {
+        btn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          deleteTransaction(btn.dataset.id);
+        });
+      });
+
+      renderListSummary(filtered);
+    }
+
+    function handleTransactionRowEditClick(event) {
+      if (event.defaultPrevented) return;
+      if (event.target.closest('button, a, input, select, textarea, label, .drag-handle, .move-control')) return;
+      const row = event.currentTarget;
+      if (row && row.dataset.id) editTransaction(row.dataset.id);
+    }
+
+    function handleTransactionRowEditKeydown(event) {
+      if (event.key !== 'Enter') return;
+      if (event.target.closest('button, a, input, select, textarea, label')) return;
+      event.preventDefault();
+      const row = event.currentTarget;
+      if (row && row.dataset.id) editTransaction(row.dataset.id);
+    }
+
+    function readFilterControls() {
+      return {
+        start: $('filterStart').value,
+        end: $('filterEnd').value,
+        type: $('filterType').value,
+        receipt: $('filterReceipt').value,
+        account: normalizeSearchText($('filterAccount').value),
+        fund: normalizeSearchText($('filterFund').value),
+        keyword: normalizeSearchText($('filterKeyword').value)
+      };
+    }
+
+    function applyFilters() {
+      activeFilters = readFilterControls();
+      renderTransactions();
+      toast('検索条件を反映しました。');
+    }
+
+    function getFilteredTransactions(filters = activeFilters) {
+      const start = filters.start || '';
+      const end = filters.end || '';
+      const type = filters.type || '';
+      const receipt = filters.receipt || '';
+      const account = filters.account || '';
+      const fund = filters.fund || '';
+      const keyword = filters.keyword || '';
+      const keywordConditions = splitKeywordConditions(keyword);
+
+      return sortedTransactions().filter(tx => {
+        if (start && tx.date < start) return false;
+        if (end && tx.date > end) return false;
+        if (type && tx.type !== type) return false;
+        if (receipt === 'with' && !hasReceiptImages(tx)) return false;
+        if (receipt === 'without' && hasReceiptImages(tx)) return false;
+        if (account && !normalizeSearchText(tx.account || '').includes(account)) return false;
+        if (fund) {
+          const fundText = normalizeSearchText(displayFund(tx));
+          if (!fundText.includes(fund)) return false;
+        }
+        if (keywordConditions.length) {
+          const haystack = normalizeSearchText([
+            tx.date,
+            TYPE_LABELS[tx.type] || tx.type,
+            displayFund(tx),
+            tx.account,
+            tx.journal,
+            tx.description,
+            tx.memo,
+            hasReceiptImages(tx) ? '根拠画像有 添付有 画像 pdf ' + getReceiptImages(tx).map(image => image.name || '').join(' ') : '根拠画像無 添付無',
+            String(tx.income),
+            String(tx.expense),
+            String(tx.transferAmount),
+            String(tx.balance)
+          ].join(' '));
+          if (!keywordConditions.every(word => haystack.includes(word))) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderListSummary(rows) {
+      const income = rows.reduce((sum, tx) => sum + (tx.type === 'income' && !isCarryoverAccount(tx.account) ? toNumber(tx.income) : 0), 0);
+      const expense = rows.reduce((sum, tx) => sum + (tx.type === 'expense' ? toNumber(tx.expense) : 0), 0);
+      const transfer = rows.reduce((sum, tx) => sum + (tx.type === 'transfer' ? toNumber(tx.transferAmount) : 0), 0);
+      const current = getCurrentBalance();
+      $('listSummary').innerHTML = `
+        <span class="summary-pill">検索結果：${rows.length}件</span>
+        <span class="summary-pill total-strong">入金合計（繰越金除く）：${formatMoney(income)}円</span>
+        <span class="summary-pill total-strong">出金合計：${formatMoney(expense)}円</span>
+        <span class="summary-pill total-strong">移動合計：${formatMoney(transfer)}円</span>
+        <span class="summary-pill">現在残高：${formatMoney(current)}円</span>
+      `;
+    }
+
+    function clearFilters() {
+      ['filterStart', 'filterEnd', 'filterType', 'filterReceipt', 'filterFund', 'filterKeyword'].forEach(id => $(id).value = '');
+      updateFilterAccountOptions();
+      $('filterAccount').value = '';
+      activeFilters = { start: '', end: '', type: '', receipt: '', account: '', fund: '', keyword: '' };
+      renderTransactions();
+      toast('検索条件を解除しました。');
+    }
+
+    function printFilteredTransactions() {
+      const rows = getFilteredTransactions();
+      if (!rows.length) {
+        alert('印刷する取引がありません。');
+        return;
+      }
+
+      const includeImages = confirm('根拠画像を印刷資料に含めますか？\n\nOK：根拠画像を含める\nキャンセル：一覧だけ印刷');
+      const attachments = [];
+      if (includeImages) {
+        rows.forEach(tx => {
+          getReceiptImages(tx).forEach(image => attachments.push({ tx, image }));
+        });
+      }
+
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        alert('印刷画面を開けませんでした。ブラウザのポップアップブロックを確認してください。');
+        return;
+      }
+      printWindow.document.open();
+      printWindow.document.write(buildPrintHtml(rows, attachments, includeImages));
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => printWindow.print(), 500);
+    }
+
+    function buildPrintHtml(rows, attachments, includeImages) {
+      const generatedAt = new Date().toLocaleString('ja-JP');
+      const conditionText = buildPrintConditionText();
+      const imageModeText = includeImages ? '根拠画像：含む' : '根拠画像：含まない';
+      const txRows = rows.map((tx, index) => `
+        <tr>
+          <td class="c center">${index + 1}</td>
+          <td class="date center">${escapeHtml(formatDate(tx.date))}</td>
+          <td class="type center">${escapeHtml(TYPE_LABELS[tx.type] || tx.type)}</td>
+          <td class="fund center">${escapeHtml(displayFund(tx))}</td>
+          <td class="account center">${escapeHtml(tx.account || '')}</td>
+          <td class="money">${tx.type === 'income' ? escapeHtml(formatMoney(tx.income)) : ''}</td>
+          <td class="money">${tx.type === 'expense' ? escapeHtml(formatMoney(tx.expense)) : tx.type === 'transfer' ? escapeHtml(formatMoney(tx.transferAmount)) : ''}</td>
+          <td class="money">${escapeHtml(formatMoney(tx.balance))}</td>
+          <td class="memo">${escapeHtml(tx.memo || '')}</td>
+          <td class="image center">${hasReceiptImages(tx) ? '有' : '無'}</td>
+        </tr>
+      `).join('');
+
+      const attachmentPages = chunkArray(attachments, 4).map((items, pageIndex) => `
+        <section class="attachment-page">
+          <h2>資料 ${pageIndex + 1}</h2>
+          <div class="attachment-grid">
+            ${items.map(({ image }) => `
+              <div class="attachment-card">
+                <div class="attachment-image-wrap">${isPdfReceipt(image) ? `<div class="pdf-print-box">PDFファイル<br>${escapeHtml(image.name || 'PDF')}</div>` : `<img src="${image.data}" alt="${escapeHtml(image.name || '画像')}">`}</div>
+                <div class="attachment-name">${escapeHtml(image.name || (isPdfReceipt(image) ? 'PDF' : '画像'))}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `).join('');
+
+      return `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(getAppName())} 印刷</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm 11mm 10mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-left: 1mm; color: #111827; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif; }
+  h1 { font-size: 15pt; margin: 0 0 2mm; }
+  .meta { display: flex; justify-content: space-between; gap: 8mm; font-size: 7.5pt; margin-bottom: 3mm; color: #374151; }
+  table { width: 99%; border-collapse: collapse; table-layout: fixed; font-size: 7.0pt; margin-left: 1mm; }
+  th, td { border: 0.2mm solid #9ca3af; padding: 1.2mm 1mm; vertical-align: top; }
+  th { background: #e5efff; text-align: center; font-weight: 800; }
+  .c { width: 7mm; }
+  .date { width: 22mm; }
+  .type { width: 13mm; }
+  .fund { width: 25mm; }
+  .account { width: 25mm; }
+  .money { width: 25mm; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .memo { width: auto; white-space: normal; word-break: break-word; }
+  .image { width: 10mm; }
+  .center { text-align: center; }
+  .attachment-page { page-break-before: always; min-height: 190mm; }
+  .attachment-page h2 { font-size: 13pt; margin: 0 0 3mm; }
+  .attachment-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 5mm; height: 178mm; }
+  .attachment-card { border: 0.3mm solid #9ca3af; padding: 2mm; display: flex; flex-direction: column; min-height: 0; }
+  .attachment-image-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; background: #f9fafb; }
+  .attachment-card img { max-width: 100%; max-height: 76mm; object-fit: contain; display: block; }
+  .pdf-print-box { width: 100%; padding: 18mm 4mm; border: 0.3mm dashed #9ca3af; background: #f9fafb; text-align: center; font-weight: 800; word-break: break-all; }
+  .attachment-name { margin-top: 1.5mm; font-size: 7.5pt; text-align: center; word-break: break-all; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(getAppName())} 取引一覧</h1>
+  <div class="meta"><div>${escapeHtml(conditionText)} / ${escapeHtml(imageModeText)}</div><div>出力日時：${escapeHtml(generatedAt)}</div></div>
+  <table>
+    <thead>
+      <tr>
+        <th class="c">No</th><th class="date">取引日</th><th class="type">入出金</th><th class="fund">資金</th><th class="account">勘定科目</th>
+        <th class="money">入金額</th><th class="money">出金額</th><th class="money">残高</th><th class="memo">メモ</th><th class="image">根拠画像</th>
+      </tr>
+    </thead>
+    <tbody>${txRows}</tbody>
+  </table>
+  ${attachmentPages}
+</body>
+</html>`;
+    }
+
+    function buildPrintConditionText() {
+      const parts = [];
+      if (activeFilters.start) parts.push(`開始日 ${formatDate(activeFilters.start)}`);
+      if (activeFilters.end) parts.push(`終了日 ${formatDate(activeFilters.end)}`);
+      if (activeFilters.type) parts.push(`入出金 ${TYPE_LABELS[activeFilters.type] || activeFilters.type}`);
+      if (activeFilters.receipt) parts.push(`根拠画像 ${activeFilters.receipt === 'with' ? '添付有' : '添付無'}`);
+      if (activeFilters.fund) parts.push(`資金 ${activeFilters.fund}`);
+      if (activeFilters.account) parts.push(`勘定科目 ${activeFilters.account}`);
+      if (activeFilters.keyword) parts.push(`キーワード ${activeFilters.keyword}`);
+      return parts.length ? `検索条件：${parts.join(' / ')}` : '検索条件：なし';
+    }
+
+    function chunkArray(array, size) {
+      const chunks = [];
+      for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));
+      return chunks;
+    }
+
+    function editTransaction(id) {
+      const tx = appData.transactions.find(item => item.id === id);
+      if (!tx) return;
+
+      $('editingId').value = tx.id;
+      $('txDate').value = tx.date;
+      $('txType').value = tx.type;
+      updateTypeFields();
+      $('fund').value = tx.type === 'transfer' ? '' : tx.fund;
+      $('transferFrom').value = tx.transferFrom || '';
+      $('transferTo').value = tx.transferTo || '';
+      $('account').value = tx.account || '';
+      $('journal').value = tx.journal || '';
+      $('description').value = tx.description || '';
+      $('incomeAmount').value = tx.type === 'income' ? formatAmountInputValue(tx.income) : '';
+      $('expenseAmount').value = tx.type === 'expense' ? formatAmountInputValue(tx.expense) : '';
+      $('transferAmount').value = tx.type === 'transfer' ? formatAmountInputValue(tx.transferAmount) : '';
+      $('memo').value = tx.memo || '';
+      $('receiptImage').value = '';
+      pendingReceiptFolderImages = [];
+      $('receiptRemove').value = '0';
+      updateReceiptInputStatus(tx.receiptImages);
+      $('saveTransactionBtn').textContent = '更新';
+      $('editStatus').classList.add('active');
+      $('cancelEditBtn').classList.remove('hidden');
+      updateDatalists();
+      showTab('inputScreen');
+      $('txDate').focus();
+    }
+
+    function deleteTransaction(id) {
+      const tx = appData.transactions.find(item => item.id === id);
+      if (!tx) return;
+      const label = `${formatDate(tx.date)} ${TYPE_LABELS[tx.type]} ${tx.description || tx.account || ''}`.trim();
+      if (!confirm(`この取引を削除しますか？\n\n${label}`)) return;
+      appData.transactions = appData.transactions.filter(item => item.id !== id);
+      normalizeDayOrders(appData.transactions);
+      recalcBalances(appData.transactions);
+      saveData();
+      refreshAll();
+      toast('取引を削除しました。');
+    }
+
+    function handleDragStart(event) {
+      const tr = event.currentTarget.closest('tr');
+      if (!tr) return;
+      dragState = { id: tr.dataset.id, date: tr.dataset.date };
+      tr.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', tr.dataset.id);
+    }
+
+    function handleDragOver(event) {
+      const tr = event.currentTarget;
+      if (!dragState || !tr || tr.dataset.id === dragState.id) return;
+      if (tr.dataset.date !== dragState.date) {
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+        return;
+      }
+      event.preventDefault();
+      const rect = tr.getBoundingClientRect();
+      tr.dataset.dropPosition = event.clientY - rect.top > rect.height / 2 ? 'after' : 'before';
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      tr.classList.add('drop-target');
+    }
+
+    function handleDragLeave(event) {
+      event.currentTarget.classList.remove('drop-target');
+      delete event.currentTarget.dataset.dropPosition;
+    }
+
+    function handleDrop(event) {
+      const target = event.currentTarget;
+      if (!dragState || !target) return;
+      event.preventDefault();
+      target.classList.remove('drop-target');
+      const sourceId = dragState.id;
+      const targetId = target.dataset.id;
+      const dropPosition = target.dataset.dropPosition || 'before';
+      delete target.dataset.dropPosition;
+      if (sourceId === targetId) return;
+      if (target.dataset.date !== dragState.date) {
+        alert('日付が違う取引同士はドラッグで並び替えできません。同じ取引日の中で並び替えてください。');
+        return;
+      }
+      reorderSameDay(sourceId, targetId, target.dataset.date, dropPosition);
+      toast('同日順を更新しました。');
+    }
+
+    function handleDragEnd() {
+      document.querySelectorAll('#transactionTbody tr.dragging, #transactionTbody tr.drop-target').forEach(el => {
+        el.classList.remove('dragging', 'drop-target');
+        delete el.dataset.dropPosition;
+      });
+      dragState = null;
+    }
+
+    function reorderSameDay(sourceId, targetId, date, position = 'before') {
+      const sameDay = sortedTransactions().filter(tx => tx.date === date);
+      const sourceIndex = sameDay.findIndex(tx => tx.id === sourceId);
+      const targetIndex = sameDay.findIndex(tx => tx.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0) return;
+
+      const [moving] = sameDay.splice(sourceIndex, 1);
+      const adjustedTargetIndex = sameDay.findIndex(tx => tx.id === targetId);
+      if (adjustedTargetIndex < 0) return;
+      const insertIndex = adjustedTargetIndex + (position === 'after' ? 1 : 0);
+      sameDay.splice(insertIndex, 0, moving);
+      sameDay.forEach((tx, index) => {
+        const original = appData.transactions.find(item => item.id === tx.id);
+        if (original) original.dayOrder = index + 1;
+      });
+
+      recalcBalances(appData.transactions);
+      saveData();
+      renderTransactions();
+      renderDashboard();
+    }
+
+    function moveTransactionWithinDay(id, direction) {
+      const tx = appData.transactions.find(item => item.id === id);
+      if (!tx) return;
+      const sameDay = sortedTransactions().filter(item => item.date === tx.date);
+      const currentIndex = sameDay.findIndex(item => item.id === id);
+      const targetIndex = currentIndex + direction;
+      if (currentIndex < 0 || targetIndex < 0 || targetIndex >= sameDay.length) return;
+      reorderSameDay(id, sameDay[targetIndex].id, tx.date, direction > 0 ? 'after' : 'before');
+      toast('同日順を更新しました。');
+    }
+
+    function updateMoveButtonStates() {
+      const sameDayIdsByDate = {};
+      sortedTransactions().forEach(tx => {
+        if (!sameDayIdsByDate[tx.date]) sameDayIdsByDate[tx.date] = [];
+        sameDayIdsByDate[tx.date].push(tx.id);
+      });
+      document.querySelectorAll('#transactionTbody tr').forEach(tr => {
+        const ids = sameDayIdsByDate[tr.dataset.date] || [];
+        const index = ids.indexOf(tr.dataset.id);
+        const upBtn = tr.querySelector('button[data-action="move-up"]');
+        const downBtn = tr.querySelector('button[data-action="move-down"]');
+        if (upBtn) upBtn.disabled = index <= 0;
+        if (downBtn) downBtn.disabled = index < 0 || index >= ids.length - 1;
+      });
+    }
+
+    function sortedTransactions(list = appData.transactions) {
+      return [...list].sort((a, b) => {
+        const byDate = String(a.date).localeCompare(String(b.date));
+        if (byDate !== 0) return byDate;
+        const byOrder = toNumber(a.dayOrder) - toNumber(b.dayOrder);
+        if (byOrder !== 0) return byOrder;
+        return String(a.id).localeCompare(String(b.id));
+      });
+    }
+
+    function normalizeDayOrders(list) {
+      const grouped = {};
+      list.forEach(tx => {
+        if (!grouped[tx.date]) grouped[tx.date] = [];
+        grouped[tx.date].push(tx);
+      });
+      Object.values(grouped).forEach(items => {
+        items.sort((a, b) => toNumber(a.dayOrder) - toNumber(b.dayOrder));
+        items.forEach((tx, index) => tx.dayOrder = index + 1);
+      });
+    }
+
+    function recalcBalances(list) {
+      let balance = 0;
+      sortedTransactions(list).forEach(tx => {
+        if (tx.type === 'income') balance += toNumber(tx.income);
+        if (tx.type === 'expense') balance -= toNumber(tx.expense);
+        tx.balance = balance;
+      });
+    }
+
+    function getCurrentBalance() {
+      recalcBalances(appData.transactions);
+      const sorted = sortedTransactions();
+      return sorted.length ? sorted[sorted.length - 1].balance : 0;
+    }
+
+    function getLatestTransactionId() {
+      if (!appData.transactions.length) return '';
+      const sorted = sortedTransactions();
+      return sorted[sorted.length - 1].id;
+    }
+
+    function scrollToLatestRecord(force = false) {
+      if (!force && !$('inputScreen').classList.contains('active')) return;
+      const latestId = getLatestTransactionId();
+      if (!latestId) return;
+      scrollToRecord(latestId);
+    }
+
+    function scrollToRecord(id) {
+      const row = document.querySelector(`#transactionTbody tr[data-id="${cssEscape(id)}"]`);
+      const wrap = $('transactionTableWrap');
+      if (row && wrap) {
+        const top = row.offsetTop - wrap.clientHeight / 2 + row.clientHeight / 2;
+        wrap.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        row.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    function displayFund(tx) {
+      if (tx.type === 'transfer') return `${tx.transferFrom || ''} → ${tx.transferTo || ''}`;
+      return tx.fund || '';
+    }
+
+    function typeBadge(type) {
+      const cls = type === 'income' ? 'badge-income' : type === 'expense' ? 'badge-expense' : 'badge-transfer';
+      return `<span class="type-badge ${cls}">${escapeHtml(TYPE_LABELS[type] || type)}</span>`;
+    }
+
+    function renderDashboard() {
+      recalcBalances(appData.transactions);
+      $('kpiGrid').innerHTML = `
+        ${balanceCardWithFundBalances()}
+        ${kpiCard('短期借入金残高', calculateShortTermLoanBalance(), '短期借入金 − 短期借入_返済', 'loan')}
+      `;
+
+      renderFundBalances();
+      renderAccountDetails('incomeAccountDetails', 'income');
+      renderAccountDetails('expenseAccountDetails', 'expense');
+      renderRecentTransactions();
+      drawMonthlyChart();
+    }
+
+    function calculateShortTermLoanBalance() {
+      return appData.transactions.reduce((sum, tx) => {
+        const account = String(tx.account || '').trim();
+        if (account === '短期借入金' && tx.type === 'income') return sum + toNumber(tx.income);
+        if (account === '短期借入_返済' && tx.type === 'expense') return sum - toNumber(tx.expense);
+        return sum;
+      }, 0);
+    }
+
+    function balanceCardWithFundBalances() {
+      const value = getCurrentBalance();
+      return `
+        <div class="kpi-card balance-with-funds-card">
+          <div class="kpi-label">現在残高</div>
+          <div class="kpi-value balance-text">${formatMoney(value)}円</div>
+          <div class="kpi-delta">全期間の入金−出金</div>
+          <div class="fund-balance-section">
+            <div class="fund-balance-heading">資金区分ごとの残高</div>
+            <div id="fundBalanceList" class="fund-balance-list"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function kpiCard(label, value, deltaText, mode) {
+      let cls = '';
+      if (mode === 'income' || (mode === 'net' && value >= 0)) cls = 'income-text';
+      if (mode === 'expense' || (mode === 'net' && value < 0)) cls = 'expense-text';
+      if (mode === 'balance' || mode === 'loan') cls = 'balance-text';
+      const deltaClass = deltaText.includes('増') || deltaText.includes('プラス') ? 'delta-plus' : deltaText.includes('減') || deltaText.includes('マイナス') ? 'delta-minus' : '';
+      return `
+        <div class="kpi-card">
+          <div class="kpi-label">${escapeHtml(label)}</div>
+          <div class="kpi-value ${cls}">${formatMoney(value)}円</div>
+          <div class="kpi-delta ${deltaClass}">${escapeHtml(deltaText)}</div>
+        </div>
+      `;
+    }
+
+    function compareText(current, previous, expenseMode = false) {
+      const diff = current - previous;
+      if (previous === 0 && current === 0) return '前月と同額';
+      if (diff === 0) return '前月と同額';
+      const word = diff > 0 ? '増' : '減';
+      const sign = diff > 0 ? '+' : '-';
+      const goodBad = expenseMode ? (diff > 0 ? '支出増' : '支出減') : (diff > 0 ? 'プラス傾向' : 'マイナス傾向');
+      return `前月比 ${sign}${formatMoney(Math.abs(diff))}円 ${word}（${goodBad}）`;
+    }
+
+    function renderFundBalances() {
+      const container = $('fundBalanceList');
+      if (!container) return;
+      const balances = calculateFundBalances();
+      const entries = Object.entries(balances).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        container.innerHTML = '<div class="empty-state">資金区分の残高はまだありません。</div>';
+        return;
+      }
+      container.innerHTML = entries.map(([fund, balance]) => `
+        <div class="fund-balance-item">
+          <div class="fund-balance-name">${escapeHtml(fund)}</div>
+          <div class="fund-balance-amount ${balance < 0 ? 'expense-text' : 'balance-text'}">${formatMoney(balance)}円</div>
+        </div>
+      `).join('');
+    }
+
+    function calculateFundBalances() {
+      const balances = {};
+      sortedTransactions().forEach(tx => {
+        if (tx.type === 'income') {
+          if (!balances[tx.fund]) balances[tx.fund] = 0;
+          balances[tx.fund] += tx.income;
+        } else if (tx.type === 'expense') {
+          if (!balances[tx.fund]) balances[tx.fund] = 0;
+          balances[tx.fund] -= tx.expense;
+        } else if (tx.type === 'transfer') {
+          if (!balances[tx.transferFrom]) balances[tx.transferFrom] = 0;
+          if (!balances[tx.transferTo]) balances[tx.transferTo] = 0;
+          balances[tx.transferFrom] -= tx.transferAmount;
+          balances[tx.transferTo] += tx.transferAmount;
+        }
+      });
+      delete balances[''];
+      return balances;
+    }
+
+    function renderRanking(containerId, rows, mode) {
+      const grouped = {};
+      rows.forEach(tx => {
+        if (tx.type !== mode) return;
+        const key = tx.account || '未設定';
+        if (!grouped[key]) grouped[key] = 0;
+        grouped[key] += mode === 'income' ? tx.income : tx.expense;
+      });
+      const entries = Object.entries(grouped).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (!entries.length) {
+        $(containerId).innerHTML = '<div class="empty-state">今月の該当データはありません。</div>';
+        return;
+      }
+      const max = Math.max(...entries.map(([, value]) => value), 1);
+      $(containerId).innerHTML = entries.map(([name, value], index) => `
+        <div class="bar-row">
+          <div><strong>${index + 1}. ${escapeHtml(name)}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3, value / max * 100)}%;"></div></div>
+          <div class="money">${formatMoney(value)}円</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAccountDetails(containerId, mode) {
+      const container = $(containerId);
+      if (!container) return;
+      const grouped = {};
+      appData.transactions.forEach(tx => {
+        if (tx.type !== mode) return;
+        const key = normalizeTextCell(tx.account || '未設定') || '未設定';
+        if (mode === 'income' && isExcludedIncomeDetailAccount(key)) return;
+        if (mode === 'expense' && isExcludedExpenseDetailAccount(key)) return;
+        if (!grouped[key]) grouped[key] = { count: 0, total: 0 };
+        grouped[key].count += 1;
+        grouped[key].total += mode === 'income' ? toNumber(tx.income) : toNumber(tx.expense);
+      });
+      const masters = (appData.masters.accounts && appData.masters.accounts[mode]) || [];
+      const masterOrder = new Map(masters.map((name, index) => [normalizeTextCell(name), index]));
+      const entries = Object.entries(grouped).sort(([a], [b]) => {
+        const ai = masterOrder.has(a) ? masterOrder.get(a) : Number.MAX_SAFE_INTEGER;
+        const bi = masterOrder.has(b) ? masterOrder.get(b) : Number.MAX_SAFE_INTEGER;
+        if (ai !== bi) return ai - bi;
+        return a.localeCompare(b, 'ja');
+      });
+      if (!entries.length) {
+        container.innerHTML = `<div class="empty-state">${mode === 'income' ? '入金' : '出金'}の明細はまだありません。</div>`;
+        return;
+      }
+      const total = entries.reduce((sum, [, row]) => sum + row.total, 0);
+      container.innerHTML = `
+        <div class="account-detail-row">
+          <div><strong>合計</strong></div>
+          <div class="account-detail-count">${entries.reduce((sum, [, row]) => sum + row.count, 0)}件</div>
+          <div class="account-detail-total ${mode === 'income' ? 'income-text' : 'expense-text'}">${formatMoney(total)}円</div>
+        </div>
+        ${entries.map(([name, row]) => `
+          <div class="account-detail-row">
+            <div><strong>${escapeHtml(name)}</strong></div>
+            <div class="account-detail-count">${row.count}件</div>
+            <div class="account-detail-total ${mode === 'income' ? 'income-text' : 'expense-text'}">${formatMoney(row.total)}円</div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderRecentTransactions() {
+      const recent = sortedTransactions().reverse().slice(0, 5);
+      if (!recent.length) {
+        $('recentTransactions').innerHTML = '<div class="empty-state">最近の取引はありません。</div>';
+        return;
+      }
+      $('recentTransactions').innerHTML = recent.map(tx => {
+        const amount = tx.type === 'income' ? tx.income : tx.type === 'expense' ? -tx.expense : 0;
+        const amountText = tx.type === 'transfer' ? `${formatMoney(tx.transferAmount)}円 移動` : `${amount >= 0 ? '+' : '-'}${formatMoney(Math.abs(amount))}円`;
+        return `
+          <div class="mini-item">
+            <div>
+              <strong>${escapeHtml(formatDate(tx.date))}</strong> ${typeBadge(tx.type)}
+              <div class="subtext">${escapeHtml(displayFund(tx))} / ${escapeHtml(tx.account || '未設定')} / ${escapeHtml(tx.description || '')}</div>
+            </div>
+            <div class="money ${tx.type === 'income' ? 'income-text' : tx.type === 'expense' ? 'expense-text' : 'balance-text'}">${escapeHtml(amountText)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function monthlySeries() {
+      const now = new Date();
+      const months = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        months.push({ key, label: `${d.getMonth() + 1}月`, income: 0, expense: 0, net: 0 });
+      }
+      const map = Object.fromEntries(months.map(m => [m.key, m]));
+      appData.transactions.forEach(tx => {
+        const key = tx.date ? tx.date.slice(0, 7) : '';
+        if (!map[key]) return;
+        if (tx.type === 'income') map[key].income += tx.income;
+        if (tx.type === 'expense') map[key].expense += tx.expense;
+      });
+      months.forEach(m => m.net = m.income - m.expense);
+      return months;
+    }
+
+    function drawMonthlyChart() {
+      const canvas = $('monthlyChart');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const width = parent.clientWidth - 20;
+      const height = parent.clientHeight - 20;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(320, width) * dpr;
+      canvas.height = Math.max(220, height) * dpr;
+      canvas.style.width = Math.max(320, width) + 'px';
+      canvas.style.height = Math.max(220, height) + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      ctx.clearRect(0, 0, w, h);
+
+      const data = monthlySeries();
+      const maxAbs = Math.max(...data.map(m => Math.max(Math.abs(m.income), Math.abs(m.expense), Math.abs(m.net))), 1);
+      const pad = { left: 52, right: 18, top: 18, bottom: 42 };
+      const chartW = w - pad.left - pad.right;
+      const chartH = h - pad.top - pad.bottom;
+      const zeroY = pad.top + chartH / 2;
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, zeroY);
+      ctx.lineTo(w - pad.right, zeroY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('収入', 8, pad.top + 10);
+      ctx.fillText('支出', 8, h - pad.bottom);
+      ctx.fillText('0', 35, zeroY + 4);
+
+      const groupW = chartW / data.length;
+      const barW = Math.max(5, groupW * 0.18);
+
+      data.forEach((m, index) => {
+        const centerX = pad.left + groupW * index + groupW / 2;
+        const scale = (chartH / 2 - 10) / maxAbs;
+        const incomeH = m.income * scale;
+        const expenseH = m.expense * scale;
+        const netH = Math.abs(m.net) * scale;
+
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(centerX - barW * 1.6, zeroY - incomeH, barW, incomeH);
+
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(centerX - barW * 0.3, zeroY, barW, expenseH);
+
+        ctx.fillStyle = m.net >= 0 ? '#0f766e' : '#b45309';
+        if (m.net >= 0) {
+          ctx.fillRect(centerX + barW, zeroY - netH, barW, netH);
+        } else {
+          ctx.fillRect(centerX + barW, zeroY, barW, netH);
+        }
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.label, centerX, h - 16);
+      });
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText('■ 入金', pad.left, 13);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('■ 出金', pad.left + 60, 13);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText('■ 差引', pad.left + 120, 13);
+    }
+
+    function renderMasters() {
+      updateMasterClassVisibility();
+      const tbody = $('masterTbody');
+      tbody.innerHTML = '';
+      const rows = [];
+
+      ['accounts', 'journals'].forEach(kind => {
+        ['income', 'expense', 'transfer'].forEach(cls => {
+          appData.masters[kind][cls].forEach((name, index) => rows.push({ kind, cls, name, index }));
+        });
+      });
+      appData.masters.funds.forEach((name, index) => rows.push({ kind: 'funds', cls: '', name, index }));
+
+      $('emptyMasters').classList.toggle('hidden', rows.length > 0);
+
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.draggable = false;
+        tr.dataset.kind = row.kind;
+        tr.dataset.cls = row.cls;
+        tr.dataset.name = row.name;
+        tr.innerHTML = `
+          <td class="master-move-cell">
+            <div class="move-control" title="同じ種類・分類の中で並び替え">
+              <button type="button" class="btn-outline move-btn" data-action="master-move-up" title="同じ種類・分類内で1つ上へ">▲</button>
+              <span class="master-drag-handle drag-handle" draggable="true" title="同じ種類・分類内でドラッグして並び替え">☰</span>
+              <button type="button" class="btn-outline move-btn" data-action="master-move-down" title="同じ種類・分類内で1つ下へ">▼</button>
+            </div>
+          </td>
+          <td>${escapeHtml(KIND_LABELS[row.kind])}</td>
+          <td>${escapeHtml(row.cls ? CLASS_LABELS[row.cls] : '—')}</td>
+          <td><strong>${escapeHtml(row.name)}</strong></td>
+          <td><button type="button" class="btn-outline btn-mini" data-action="rename">修正</button></td>
+          <td>${row.kind === 'funds' ? '<span class="muted">—</span>' : classSelectHtml(row.cls)}</td>
+          <td><button type="button" class="btn-danger btn-mini" data-action="delete">削除</button></td>
+        `;
+        const masterHandle = tr.querySelector('.master-drag-handle');
+        if (masterHandle) {
+          masterHandle.addEventListener('dragstart', handleMasterDragStart);
+          masterHandle.addEventListener('dragend', handleMasterDragEnd);
+        }
+        tr.addEventListener('dragover', handleMasterDragOver);
+        tr.addEventListener('dragleave', handleMasterDragLeave);
+        tr.addEventListener('drop', handleMasterDrop);
+        tr.querySelector('[data-action="master-move-up"]').addEventListener('click', () => moveMasterValue(row.kind, row.cls, row.name, -1));
+        tr.querySelector('[data-action="master-move-down"]').addEventListener('click', () => moveMasterValue(row.kind, row.cls, row.name, 1));
+        tr.querySelector('[data-action="rename"]').addEventListener('click', () => renameMaster(row));
+        tr.querySelector('[data-action="delete"]').addEventListener('click', () => deleteMaster(row));
+        const select = tr.querySelector('select[data-action="change-class"]');
+        if (select) select.addEventListener('change', () => changeMasterClass(row, select.value));
+        tbody.appendChild(tr);
+      });
+      updateMasterMoveButtonStates();
+    }
+
+    function getMasterArray(kind, cls) {
+      if (kind === 'funds') return appData.masters.funds;
+      return appData.masters?.[kind]?.[cls] || [];
+    }
+
+    function handleMasterDragStart(event) {
+      const tr = event.currentTarget.closest('tr');
+      if (!tr) return;
+      masterDragState = { kind: tr.dataset.kind, cls: tr.dataset.cls, name: tr.dataset.name };
+      tr.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', tr.dataset.name);
+    }
+
+    function handleMasterDragOver(event) {
+      const tr = event.currentTarget;
+      if (!masterDragState || tr.dataset.name === masterDragState.name) return;
+      if (tr.dataset.kind !== masterDragState.kind || tr.dataset.cls !== masterDragState.cls) {
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+        return;
+      }
+      event.preventDefault();
+      const rect = tr.getBoundingClientRect();
+      tr.dataset.dropPosition = event.clientY - rect.top > rect.height / 2 ? 'after' : 'before';
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      tr.classList.add('drop-target');
+    }
+
+    function handleMasterDragLeave(event) {
+      event.currentTarget.classList.remove('drop-target');
+      delete event.currentTarget.dataset.dropPosition;
+    }
+
+    function handleMasterDrop(event) {
+      const target = event.currentTarget;
+      if (!masterDragState || !target) return;
+      event.preventDefault();
+      target.classList.remove('drop-target');
+      const dropPosition = target.dataset.dropPosition || 'before';
+      delete target.dataset.dropPosition;
+      if (target.dataset.kind !== masterDragState.kind || target.dataset.cls !== masterDragState.cls) {
+        alert('種類・分類が同じマスタ同士だけ順番を入れ替えできます。分類を変える場合は「分類変更」を使ってください。');
+        return;
+      }
+      reorderMasterValue(masterDragState.kind, masterDragState.cls, masterDragState.name, target.dataset.name, dropPosition);
+    }
+
+    function handleMasterDragEnd() {
+      document.querySelectorAll('.master-table tr.dragging, .master-table tr.drop-target').forEach(el => {
+        el.classList.remove('dragging', 'drop-target');
+        delete el.dataset.dropPosition;
+      });
+      masterDragState = null;
+    }
+
+    function reorderMasterValue(kind, cls, sourceName, targetName, position = 'before') {
+      if (sourceName === targetName) return;
+      const arr = getMasterArray(kind, cls);
+      const sourceIndex = arr.indexOf(sourceName);
+      if (sourceIndex < 0) return;
+      const [moving] = arr.splice(sourceIndex, 1);
+      const targetIndex = arr.indexOf(targetName);
+      if (targetIndex < 0) return;
+      const insertIndex = targetIndex + (position === 'after' ? 1 : 0);
+      arr.splice(insertIndex, 0, moving);
+      saveData();
+      updateDatalists();
+      renderMasters();
+      toast('マスタの順番を更新しました。');
+    }
+
+    function moveMasterValue(kind, cls, name, direction) {
+      const arr = getMasterArray(kind, cls);
+      const currentIndex = arr.indexOf(name);
+      const targetIndex = currentIndex + direction;
+      if (currentIndex < 0 || targetIndex < 0 || targetIndex >= arr.length) return;
+      reorderMasterValue(kind, cls, name, arr[targetIndex], direction > 0 ? 'after' : 'before');
+    }
+
+    function updateMasterMoveButtonStates() {
+      document.querySelectorAll('#masterTbody tr').forEach(tr => {
+        const arr = getMasterArray(tr.dataset.kind, tr.dataset.cls);
+        const index = arr.indexOf(tr.dataset.name);
+        const upBtn = tr.querySelector('button[data-action="master-move-up"]');
+        const downBtn = tr.querySelector('button[data-action="master-move-down"]');
+        if (upBtn) upBtn.disabled = index <= 0;
+        if (downBtn) downBtn.disabled = index < 0 || index >= arr.length - 1;
+      });
+    }
+
+    function classSelectHtml(current) {
+      return `
+        <select data-action="change-class" style="min-width:120px;">
+          <option value="income" ${current === 'income' ? 'selected' : ''}>入金用</option>
+          <option value="expense" ${current === 'expense' ? 'selected' : ''}>出金用</option>
+          <option value="transfer" ${current === 'transfer' ? 'selected' : ''}>資金移動用</option>
+        </select>
+      `;
+    }
+
+    function updateMasterClassVisibility() {
+      $('masterClassBox').classList.toggle('hidden', $('masterKind').value === 'funds');
+    }
+
+    function addMasterFromForm() {
+      const kind = $('masterKind').value;
+      const cls = $('masterClass').value;
+      const name = $('masterName').value.trim();
+      if (!name) {
+        alert('名称を入力してください。');
+        $('masterName').focus();
+        return;
+      }
+      addMasterValue(kind, cls, name, true);
+      $('masterName').value = '';
+      saveData();
+      updateDatalists();
+      renderMasters();
+      toast('マスタを追加しました。');
+    }
+
+    function addMasterValue(kind, cls, name, shouldAlertDuplicate) {
+      name = String(name || '').trim();
+      if (!name) return false;
+      if (kind === 'funds') {
+        if (appData.masters.funds.includes(name)) {
+          if (shouldAlertDuplicate) alert('同じ資金区分がすでに登録されています。');
+          return false;
+        }
+        appData.masters.funds.push(name);
+        return true;
+      }
+      if (!appData.masters[kind] || !appData.masters[kind][cls]) return false;
+      if (appData.masters[kind][cls].includes(name)) {
+        if (shouldAlertDuplicate) alert('同じ名称がすでに登録されています。');
+        return false;
+      }
+      appData.masters[kind][cls].push(name);
+      return true;
+    }
+
+    function renameMaster(row) {
+      const next = prompt(`${KIND_LABELS[row.kind]}「${row.name}」を修正します。新しい名称を入力してください。`, row.name);
+      if (next === null) return;
+      const newName = next.trim();
+      if (!newName) {
+        alert('名称を空にすることはできません。');
+        return;
+      }
+      if (newName === row.name) return;
+
+      if (row.kind === 'funds') {
+        if (appData.masters.funds.includes(newName)) {
+          alert('同じ資金区分がすでにあります。');
+          return;
+        }
+        appData.masters.funds = appData.masters.funds.map(name => name === row.name ? newName : name);
+        appData.transactions.forEach(tx => {
+          if (tx.fund === row.name) tx.fund = newName;
+          if (tx.transferFrom === row.name) tx.transferFrom = newName;
+          if (tx.transferTo === row.name) tx.transferTo = newName;
+          if (tx.type === 'transfer') tx.fund = `${tx.transferFrom} → ${tx.transferTo}`;
+        });
+      } else {
+        if (appData.masters[row.kind][row.cls].includes(newName)) {
+          alert('同じ名称がすでにあります。');
+          return;
+        }
+        appData.masters[row.kind][row.cls] = appData.masters[row.kind][row.cls].map(name => name === row.name ? newName : name);
+        const field = row.kind === 'accounts' ? 'account' : 'journal';
+        appData.transactions.forEach(tx => {
+          if (tx.type === row.cls && tx[field] === row.name) tx[field] = newName;
+        });
+      }
+
+      recalcBalances(appData.transactions);
+      saveData();
+      refreshAll();
+      toast('マスタを修正しました。');
+    }
+
+    function deleteMaster(row) {
+      if (!confirm(`${KIND_LABELS[row.kind]}「${row.name}」を削除しますか？\n既存の取引データ自体は削除されません。`)) return;
+      if (row.kind === 'funds') {
+        appData.masters.funds = appData.masters.funds.filter(name => name !== row.name);
+      } else {
+        appData.masters[row.kind][row.cls] = appData.masters[row.kind][row.cls].filter(name => name !== row.name);
+      }
+      saveData();
+      updateDatalists();
+      renderMasters();
+      toast('マスタを削除しました。');
+    }
+
+    function changeMasterClass(row, newClass) {
+      if (row.kind === 'funds' || row.cls === newClass) return;
+      if (appData.masters[row.kind][newClass].includes(row.name)) {
+        alert('移動先の分類に同じ名称がすでにあります。');
+        renderMasters();
+        return;
+      }
+      appData.masters[row.kind][row.cls] = appData.masters[row.kind][row.cls].filter(name => name !== row.name);
+      appData.masters[row.kind][newClass].push(row.name);
+      saveData();
+      updateDatalists();
+      renderMasters();
+      toast('分類を変更しました。');
+    }
+
+    function updateFilterAccountOptions() {
+      const select = $('filterAccount');
+      if (!select) return;
+      const current = select.value;
+      const filterType = $('filterType') ? $('filterType').value : '';
+      const accountSet = new Set();
+
+      const addAccounts = (type) => {
+        (appData.masters?.accounts?.[type] || []).forEach(name => {
+          const normalized = normalizeTextCell(name);
+          if (normalized) accountSet.add(normalized);
+        });
+        (appData.transactions || []).forEach(tx => {
+          if (type && tx.type !== type) return;
+          const normalized = normalizeTextCell(tx.account || '');
+          if (normalized) accountSet.add(normalized);
+        });
+      };
+
+      if (filterType) {
+        addAccounts(filterType);
+      } else {
+        ['income', 'expense', 'transfer'].forEach(addAccounts);
+      }
+
+      const accounts = Array.from(accountSet).sort(localeSort);
+      select.innerHTML = '<option value="">すべて</option>' + accounts.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+      select.value = accounts.includes(current) ? current : '';
+    }
+
+    function updateDatalists() {
+      const type = $('txType').value || 'income';
+      fillDatalist('fundList', appData.masters.funds);
+      const accountCandidates = [
+        ...(appData.masters.accounts[type] || []),
+        ...(type === 'transfer' ? [] : appData.masters.accounts.transfer || [])
+      ];
+      const journalCandidates = [
+        ...(appData.masters.journals[type] || []),
+        ...(type === 'transfer' ? [] : appData.masters.journals.transfer || [])
+      ];
+      fillDatalist('accountList', [...new Set(accountCandidates)]);
+      fillDatalist('journalList', [...new Set(journalCandidates)]);
+    }
+
+    function fillDatalist(id, values) {
+      $(id).innerHTML = values.map(value => `<option value="${escapeHtml(value)}"></option>`).join('');
+    }
+
+
+    function buildBackupPayload() {
+      return {
+        app: getAppName(),
+        exportedAt: new Date().toISOString(),
+        data: appData
+      };
+    }
+
+    function imageFolderLabel() {
+      if (!imageDirectoryHandle) return '未設定';
+      return imageDirectoryHandle.name || '選択済みフォルダ';
+    }
+
+    function updateImageFolderStatus(extraMessage = '') {
+      const supported = isDirectoryBackupSupported();
+      const label = imageFolderLabel();
+      const supportText = supported ? '' : '（このブラウザはフォルダ指定に非対応です）';
+      const html = `画像フォルダ：<strong>${escapeHtml(label)}</strong>${escapeHtml(supportText)}${extraMessage ? `<br>${escapeHtml(extraMessage)}` : ''}`;
+      const el = $('imageFolderStatus');
+      if (el) el.innerHTML = html;
+    }
+
+    async function initializeImageDirectory() {
+      if (!isDirectoryBackupSupported()) {
+        updateImageFolderStatus('通常の画像ファイル選択で追加します。');
+        return;
+      }
+      try {
+        imageDirectoryHandle = await readStoredImageDirectoryHandle();
+        updateImageFolderStatus(imageDirectoryHandle ? '画像/PDFフォルダ設定を読み込みました。' : '');
+      } catch (error) {
+        console.error(error);
+        imageDirectoryHandle = null;
+        updateImageFolderStatus('画像/PDFフォルダ設定の読み込みに失敗しました。');
+      }
+    }
+
+    async function selectImageDirectory() {
+      if (!isDirectoryBackupSupported()) {
+        alert('このブラウザでは画像フォルダの直接指定に対応していません。画像選択は通常のファイル選択で行います。');
+        updateImageFolderStatus('フォルダ指定に非対応です。');
+        return null;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'read' });
+        const allowed = await verifyDirectoryPermission(handle, false);
+        if (!allowed) {
+          alert('画像フォルダの読み取り許可が必要です。');
+          return null;
+        }
+        imageDirectoryHandle = handle;
+        await storeImageDirectoryHandle(handle);
+        updateImageFolderStatus('画像フォルダを設定しました。');
+        toast('画像フォルダを設定しました。');
+        return handle;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return null;
+        console.error(error);
+        alert('画像フォルダの設定に失敗しました。');
+        return null;
+      }
+    }
+
+    async function clearImageDirectorySetting() {
+      imageDirectoryHandle = null;
+      try {
+        await deleteStoredImageDirectoryHandle();
+      } catch (error) {
+        console.error(error);
+      }
+      updateImageFolderStatus('画像/PDFフォルダ設定を解除しました。');
+      toast('画像/PDFフォルダ設定を解除しました。');
+    }
+
+    async function openReceiptImageSelector() {
+      if (!isDirectoryBackupSupported()) {
+        $('receiptImage').click();
+        return;
+      }
+      try {
+        let handle = imageDirectoryHandle || await readStoredImageDirectoryHandle();
+        if (!handle) {
+          $('receiptImage').click();
+          return;
+        }
+        imageDirectoryHandle = handle;
+        const allowed = await verifyDirectoryPermission(handle, false);
+        if (!allowed) {
+          alert('画像フォルダの読み取り許可が必要です。通常のファイル選択を開きます。');
+          updateImageFolderStatus('読み取り許可がありません。');
+          $('receiptImage').click();
+          return;
+        }
+        const images = [];
+        for await (const entry of handle.values()) {
+          if (entry.kind !== 'file' || !isImageFileName(entry.name)) continue;
+          try {
+            const file = await entry.getFile();
+            images.push({ handle: entry, name: entry.name, size: file.size || 0, lastModified: file.lastModified || 0, type: file.type || '' });
+          } catch (error) {
+            images.push({ handle: entry, name: entry.name, size: 0, lastModified: 0, type: '' });
+          }
+        }
+        images.sort((a, b) => {
+          const byDate = toNumber(b.lastModified) - toNumber(a.lastModified);
+          if (byDate !== 0) return byDate;
+          return String(a.name).localeCompare(String(b.name), 'ja');
+        });
+        if (!images.length) {
+          alert('設定した画像フォルダ内に画像/PDFファイルが見つかりません。通常のファイル選択を開きます。');
+          $('receiptImage').click();
+          return;
+        }
+        showReceiptFolderModal(images, handle.name || '選択済みフォルダ');
+      } catch (error) {
+        console.error(error);
+        $('receiptImage').click();
+      }
+    }
+
+    function isImageFileName(name) {
+      return /\.(jpe?g|png|webp|gif|bmp|pdf)$/i.test(String(name || '').trim());
+    }
+
+    function showReceiptFolderModal(images, folderName) {
+      receiptFolderCandidates = images;
+      $('receiptFolderLabel').innerHTML = `画像/PDFフォルダ：<strong>${escapeHtml(folderName)}</strong><br>追加する画像/PDFを選択して「選択した画像/PDFを追加」を押してください。Ctrl / Shiftで複数選択できます。`;
+      const select = $('receiptFolderImageSelect');
+      select.innerHTML = images.map((file, index) => {
+        const dateText = file.lastModified ? formatDateTime(file.lastModified) : '更新日時不明';
+        const sizeText = file.size ? formatFileSize(file.size) : 'サイズ不明';
+        return `<option value="${index}">${escapeHtml(file.name)}　｜　${escapeHtml(dateText)}　｜　${escapeHtml(sizeText)}</option>`;
+      }).join('');
+      if (images.length) select.value = '0';
+      updateSelectedReceiptFolderDetail();
+      $('receiptFolderModal').classList.add('active');
+      $('receiptFolderModal').setAttribute('aria-hidden', 'false');
+      setTimeout(() => select.focus(), 80);
+      toast('画像フォルダ内の画像を表示しました。');
+    }
+
+    function closeReceiptFolderModal() {
+      $('receiptFolderModal').classList.remove('active');
+      $('receiptFolderModal').setAttribute('aria-hidden', 'true');
+      $('receiptFolderImageSelect').innerHTML = '';
+      $('receiptFolderImageDetail').textContent = '画像/PDFを選択してください。';
+      receiptFolderCandidates = [];
+    }
+
+    function updateSelectedReceiptFolderDetail() {
+      const selected = Array.from($('receiptFolderImageSelect').selectedOptions || []).map(option => receiptFolderCandidates[Number(option.value)]).filter(Boolean);
+      if (!selected.length) {
+        $('receiptFolderImageDetail').textContent = '画像/PDFを選択してください。';
+        return;
+      }
+      const totalSize = selected.reduce((sum, file) => sum + toNumber(file.size), 0);
+      $('receiptFolderImageDetail').innerHTML = `選択中：<strong>${selected.length}件</strong><br>合計サイズ：${escapeHtml(formatFileSize(totalSize))}`;
+    }
+
+    async function executeReceiptFolderSelect() {
+      const selected = Array.from($('receiptFolderImageSelect').selectedOptions || []).map(option => receiptFolderCandidates[Number(option.value)]).filter(Boolean);
+      if (!selected.length) {
+        alert('追加する画像/PDFを選択してください。');
+        return;
+      }
+      try {
+        const loaded = [];
+        for (const item of selected) {
+          const file = await item.handle.getFile();
+          loaded.push(await imageFileToStoredImage(file));
+        }
+        pendingReceiptFolderImages = [...pendingReceiptFolderImages, ...loaded];
+        $('receiptRemove').value = '0';
+        updateReceiptInputStatus();
+        closeReceiptFolderModal();
+        toast(`${loaded.length}件の画像/PDFを追加しました。保存または更新で反映されます。`);
+      } catch (error) {
+        console.error(error);
+        alert('選択した画像/PDFを読み込めませんでした。別のファイルを選択してください。');
+      }
+    }
+
+
+    function backupFileName() {
+      const exportName = sanitizeFileNamePart(getAppName(), '金銭出納帳', 40);
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, '');
+      return `${exportName}_バックアップ_${stamp}.json`;
+    }
+
+    function backupFolderLabel() {
+      if (!backupDirectoryHandle) return '未設定';
+      return backupDirectoryHandle.name || '選択済みフォルダ';
+    }
+
+    function updateBackupFolderStatus(extraMessage = '') {
+      const supported = isDirectoryBackupSupported();
+      const label = backupFolderLabel();
+      const supportText = supported ? '' : '（このブラウザはフォルダ直接保存に非対応です）';
+      const html = `保存先：<strong>${escapeHtml(label)}</strong>${escapeHtml(supportText)}${extraMessage ? `<br>${escapeHtml(extraMessage)}` : ''}`;
+      ['backupFolderStatusMain', 'backupFolderStatusSettings'].forEach(id => {
+        const el = $(id);
+        if (el) el.innerHTML = html;
+      });
+    }
+
+    function isDirectoryBackupSupported() {
+      return !!(window.showDirectoryPicker && window.indexedDB);
+    }
+
+    async function initializeBackupDirectory() {
+      if (!isDirectoryBackupSupported()) {
+        updateBackupFolderStatus('バックアップは通常のダウンロード、復旧はファイル選択で行います。');
+        return;
+      }
+      try {
+        backupDirectoryHandle = await readStoredBackupDirectoryHandle();
+        if (backupDirectoryHandle) {
+          updateBackupFolderStatus('保存先フォルダ設定を読み込みました。');
+        } else {
+          updateBackupFolderStatus();
+        }
+      } catch (error) {
+        console.error(error);
+        backupDirectoryHandle = null;
+        updateBackupFolderStatus('保存先フォルダ設定の読み込みに失敗しました。');
+      }
+    }
+
+    async function selectBackupDirectory() {
+      if (!isDirectoryBackupSupported()) {
+        alert('このブラウザでは保存先フォルダの直接指定に対応していません。バックアップはダウンロード、復旧はファイル選択で行います。');
+        updateBackupFolderStatus('フォルダ直接保存に非対応です。');
+        return null;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        const allowed = await verifyDirectoryPermission(handle, true);
+        if (!allowed) {
+          alert('保存先フォルダへの書き込み許可が必要です。');
+          return null;
+        }
+        backupDirectoryHandle = handle;
+        await storeBackupDirectoryHandle(handle);
+        updateBackupFolderStatus('保存先フォルダを設定しました。');
+        toast('保存先フォルダを設定しました。');
+        return handle;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return null;
+        console.error(error);
+        alert('保存先フォルダの設定に失敗しました。');
+        return null;
+      }
+    }
+
+    async function clearBackupDirectorySetting() {
+      backupDirectoryHandle = null;
+      try {
+        await deleteStoredBackupDirectoryHandle();
+      } catch (error) {
+        console.error(error);
+      }
+      updateBackupFolderStatus('保存先設定を解除しました。');
+      toast('保存先設定を解除しました。');
+    }
+
+    async function backupToConfiguredFolder() {
+      updateBackupFolderStatus('バックアップ処理を開始しました。');
+      if (!isDirectoryBackupSupported()) {
+        exportData();
+        updateBackupFolderStatus('通常のダウンロードとしてバックアップしました。');
+        return;
+      }
+      try {
+        let handle = backupDirectoryHandle || await readStoredBackupDirectoryHandle();
+        if (!handle) handle = await selectBackupDirectory();
+        if (!handle) return;
+        backupDirectoryHandle = handle;
+        const allowed = await verifyDirectoryPermission(handle, true);
+        if (!allowed) {
+          alert('保存先フォルダへの書き込み許可が必要です。');
+          updateBackupFolderStatus('書き込み許可がありません。');
+          return;
+        }
+        const payload = buildBackupPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const fileHandle = await handle.getFileHandle(backupFileName(), { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        updateBackupFolderStatus('この保存先フォルダへバックアップしました。');
+        toast('バックアップを保存しました。');
+      } catch (error) {
+        console.error(error);
+        alert('バックアップに失敗しました。通常のダウンロードで保存します。');
+        exportData();
+      }
+    }
+
+    async function restoreFromConfiguredBackup() {
+      updateBackupFolderStatus('バックアップから復旧する保存先フォルダを確認しています。');
+      if (!isDirectoryBackupSupported()) {
+        updateBackupFolderStatus('復旧するJSONファイルを選択してください。');
+        $('importFile').click();
+        return;
+      }
+      try {
+        let handle = backupDirectoryHandle || await readStoredBackupDirectoryHandle();
+        if (!handle) handle = await selectBackupDirectory();
+        if (!handle) return;
+        backupDirectoryHandle = handle;
+        const allowed = await verifyDirectoryPermission(handle, false);
+        if (!allowed) {
+          alert('保存先フォルダの読み取り許可が必要です。');
+          updateBackupFolderStatus('読み取り許可がありません。');
+          return;
+        }
+        updateBackupFolderStatus(`保存先フォルダ「${handle.name || '選択済みフォルダ'}」の中身を表示しています。`);
+        const backups = [];
+        for await (const entry of handle.values()) {
+          if (entry.kind !== 'file' || !/\.json$/i.test(entry.name)) continue;
+          try {
+            const file = await entry.getFile();
+            backups.push({
+              handle: entry,
+              name: entry.name,
+              size: file.size || 0,
+              lastModified: file.lastModified || 0
+            });
+          } catch (error) {
+            backups.push({ handle: entry, name: entry.name, size: 0, lastModified: 0 });
+          }
+        }
+        backups.sort((a, b) => {
+          const byDate = toNumber(b.lastModified) - toNumber(a.lastModified);
+          if (byDate !== 0) return byDate;
+          return String(b.name).localeCompare(String(a.name), 'ja');
+        });
+        if (!backups.length) {
+          alert('保存先フォルダ内にJSONバックアップが見つかりません。');
+          updateBackupFolderStatus(`保存先フォルダ「${handle.name || '選択済みフォルダ'}」にJSONバックアップがありません。`);
+          return;
+        }
+        showBackupRestoreModal(backups, handle.name || '選択済みフォルダ');
+      } catch (error) {
+        console.error(error);
+        alert('バックアップからの復旧に失敗しました。JSONファイルを直接選択してください。');
+        $('importFile').click();
+      }
+    }
+
+    function showBackupRestoreModal(backups, folderName) {
+      backupRestoreCandidates = backups;
+      $('backupRestoreFolderLabel').innerHTML = `保存先フォルダ：<strong>${escapeHtml(folderName)}</strong><br>復旧するバックアップデータを選択して「選択したデータで復旧」を押してください。`;
+      const select = $('backupFileSelect');
+      select.innerHTML = backups.map((file, index) => {
+        const dateText = file.lastModified ? formatDateTime(file.lastModified) : '更新日時不明';
+        const sizeText = file.size ? formatFileSize(file.size) : 'サイズ不明';
+        return `<option value="${index}">${escapeHtml(file.name)}　｜　${escapeHtml(dateText)}　｜　${escapeHtml(sizeText)}</option>`;
+      }).join('');
+      select.value = '0';
+      updateSelectedBackupFileDetail();
+      $('backupRestoreModal').classList.add('active');
+      $('backupRestoreModal').setAttribute('aria-hidden', 'false');
+      setTimeout(() => select.focus(), 80);
+      toast('保存先フォルダ内のバックアップを表示しました。');
+    }
+
+    function closeBackupRestoreModal() {
+      $('backupRestoreModal').classList.remove('active');
+      $('backupRestoreModal').setAttribute('aria-hidden', 'true');
+      $('backupFileSelect').innerHTML = '';
+      $('backupFileDetail').textContent = 'データを選択してください。';
+      backupRestoreCandidates = [];
+    }
+
+    function updateSelectedBackupFileDetail() {
+      const index = Number($('backupFileSelect').value);
+      const file = backupRestoreCandidates[index];
+      if (!file) {
+        $('backupFileDetail').textContent = 'データを選択してください。';
+        return;
+      }
+      const dateText = file.lastModified ? formatDateTime(file.lastModified) : '更新日時不明';
+      const sizeText = file.size ? formatFileSize(file.size) : 'サイズ不明';
+      $('backupFileDetail').innerHTML = `選択中：<strong>${escapeHtml(file.name)}</strong><br>更新日時：${escapeHtml(dateText)} / サイズ：${escapeHtml(sizeText)}`;
+    }
+
+    async function executeSelectedBackupRestore() {
+      const index = Number($('backupFileSelect').value);
+      const selected = backupRestoreCandidates[index];
+      if (!selected) {
+        alert('復旧するバックアップデータを選択してください。');
+        return;
+      }
+      try {
+        const file = await selected.handle.getFile();
+        await importJsonText(await file.text(), selected.name);
+        closeBackupRestoreModal();
+      } catch (error) {
+        console.error(error);
+        alert('選択したバックアップデータを読み込めませんでした。別のデータを選択してください。');
+      }
+    }
+
+    function formatDateTime(value) {
+      const d = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(d.getTime())) return '';
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${yyyy}/${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function formatFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+      if (n >= 1024) return `${Math.round(n / 1024).toLocaleString('ja-JP')} KB`;
+      return `${n.toLocaleString('ja-JP')} B`;
+    }
+
+    async function importJsonText(text, sourceName = '') {
+      if (!confirm(`現在のデータを上書きして復旧します。よろしいですか？${sourceName ? '\n\n復旧元：' + sourceName : ''}`)) return;
+      try {
+        const parsed = JSON.parse(text);
+        const imported = parsed.data ? parsed.data : parsed;
+        if (!imported || !Array.isArray(imported.transactions)) throw new Error('invalid');
+        appData = normalizeData(imported);
+        // バックアップ内の画像は、既存IDと同じ場合も必ず再保存する。
+        persistedAttachmentIds.clear();
+        const saved = await saveData();
+        if (!saved) return;
+        $('importFile').value = '';
+        refreshAll();
+        showTab('inputScreen');
+        updateBackupFolderStatus(sourceName ? `復旧元：${sourceName}` : 'バックアップから復旧しました。');
+        toast('バックアップから復旧しました。');
+      } catch (error) {
+        console.error(error);
+        alert('復旧に失敗しました。金銭出納帳アプリで作成したJSONか確認してください。');
+      }
+    }
+
+    async function verifyDirectoryPermission(handle, readWrite) {
+      if (!handle || !handle.queryPermission || !handle.requestPermission) return false;
+      const options = { mode: readWrite ? 'readwrite' : 'read' };
+      if ((await handle.queryPermission(options)) === 'granted') return true;
+      return (await handle.requestPermission(options)) === 'granted';
+    }
+
+    function openBackupDirectoryDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(BACKUP_DIRECTORY_DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(BACKUP_DIRECTORY_STORE_NAME);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function storeBackupDirectoryHandle(handle) {
+      const db = await openBackupDirectoryDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_DIRECTORY_STORE_NAME, 'readwrite');
+        tx.objectStore(BACKUP_DIRECTORY_STORE_NAME).put(handle, BACKUP_DIRECTORY_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+
+    async function readStoredBackupDirectoryHandle() {
+      const db = await openBackupDirectoryDB();
+      const value = await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_DIRECTORY_STORE_NAME, 'readonly');
+        const request = tx.objectStore(BACKUP_DIRECTORY_STORE_NAME).get(BACKUP_DIRECTORY_KEY);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return value;
+    }
+
+    async function deleteStoredBackupDirectoryHandle() {
+      const db = await openBackupDirectoryDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_DIRECTORY_STORE_NAME, 'readwrite');
+        tx.objectStore(BACKUP_DIRECTORY_STORE_NAME).delete(BACKUP_DIRECTORY_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+
+    async function storeImageDirectoryHandle(handle) {
+      const db = await openBackupDirectoryDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_DIRECTORY_STORE_NAME, 'readwrite');
+        tx.objectStore(BACKUP_DIRECTORY_STORE_NAME).put(handle, IMAGE_DIRECTORY_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+
+    async function readStoredImageDirectoryHandle() {
+      const db = await openBackupDirectoryDB();
+      const value = await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_DIRECTORY_STORE_NAME, 'readonly');
+        const request = tx.objectStore(BACKUP_DIRECTORY_STORE_NAME).get(IMAGE_DIRECTORY_KEY);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return value;
+    }
+
+    async function deleteStoredImageDirectoryHandle() {
+      const db = await openBackupDirectoryDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_DIRECTORY_STORE_NAME, 'readwrite');
+        tx.objectStore(BACKUP_DIRECTORY_STORE_NAME).delete(IMAGE_DIRECTORY_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+
+
+    function exportData() {
+      const payload = buildBackupPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      downloadBlob(blob, backupFileName());
+      toast('バックアップをダウンロードしました。');
+    }
+
+    function importData() {
+      const file = $('importFile').files[0];
+      if (!file) {
+        alert('復旧するJSONファイルを選択してください。');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => importJsonText(String(reader.result || ''), file.name);
+      reader.onerror = () => alert('JSONファイルを読み込めませんでした。');
+      reader.readAsText(file);
+    }
+
+    function csvTemplateHeader() {
+      return ['取引日', '入出金', '資金', '移動元', '移動先', '勘定科目', '入金額', '出金額', '移動額', 'メモ'];
+    }
+
+    function downloadCsvTemplate() {
+      const header = csvTemplateHeader();
+      const csv = header.map(csvEscape).join(',') + '\r\n';
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      downloadBlob(blob, `金銭出納帳_CSV空フォーマット_${todayString()}.csv`);
+      toast('レコードなしのCSVフォーマットをダウンロードしました。');
+    }
+
+    function downloadExcelTemplate() {
+      const xlsxBytes = buildExcelTemplateBytes();
+      const blob = new Blob([xlsxBytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      downloadBlob(blob, `金銭出納帳_Excel入力フォーマット_${todayString()}.xlsx`);
+      toast('Excel入力フォーマットをダウンロードしました。');
+    }
+
+    function buildExcelTemplateBytes() {
+      const headers = csvTemplateHeader();
+      const funds = uniqueForTemplate(['現金', '普通預金', '小口現金', ...(appData.masters.funds || [])]);
+      const accounts = uniqueForTemplate([
+        '売上', '消耗品費', '通信費', '旅費交通費', '雑費', '短期借入金', '短期借入_返済', '資金移動',
+        ...Object.values(appData.masters.accounts || {}).flat()
+      ]);
+      const typeList = ['入金', '出金', '移動'];
+      const rows = [headers];
+      for (let i = 0; i < 100; i++) rows.push(new Array(headers.length).fill(''));
+
+      const masterRows = [];
+      const maxMasterRows = Math.max(typeList.length, funds.length, accounts.length, 1);
+      masterRows.push(['入出金', '資金区分', '勘定科目']);
+      for (let i = 0; i < maxMasterRows; i++) {
+        masterRows.push([typeList[i] || '', funds[i] || '', accounts[i] || '']);
+      }
+
+      const files = {
+        '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+        '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+        'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="入力シート" sheetId="1" r:id="rId1"/><sheet name="マスタ" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+        'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+        'xl/styles.xml': excelStylesXml(),
+        'xl/worksheets/sheet1.xml': worksheetXml('入力シート', rows, [13, 10, 14, 14, 14, 18, 13, 13, 13, 32], inputSheetValidations(funds.length, accounts.length)),
+        'xl/worksheets/sheet2.xml': worksheetXml('マスタ', masterRows, [14, 18, 22], '')
+      };
+      return zipStored(files);
+    }
+
+    function uniqueForTemplate(values) {
+      return Array.from(new Set(values.map(v => String(v || '').trim()).filter(Boolean)));
+    }
+
+    function inputSheetValidations(fundCount, accountCount) {
+      const fundEnd = Math.max(fundCount + 1, 2);
+      const accountEnd = Math.max(accountCount + 1, 2);
+      return `<dataValidations count="6">` +
+        `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2:B101"><formula1>'マスタ'!$A$2:$A$4</formula1></dataValidation>` +
+        `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="C2:C101"><formula1>'マスタ'!$B$2:$B$${fundEnd}</formula1></dataValidation>` +
+        `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="D2:D101"><formula1>'マスタ'!$B$2:$B$${fundEnd}</formula1></dataValidation>` +
+        `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="E2:E101"><formula1>'マスタ'!$B$2:$B$${fundEnd}</formula1></dataValidation>` +
+        `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="F2:F101"><formula1>'マスタ'!$C$2:$C$${accountEnd}</formula1></dataValidation>` +
+        `<dataValidation type="whole" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorTitle="数字形式" error="半角数字で入力してください。入力後は10,000のように表示されます。" sqref="G2:I101"><formula1>0</formula1></dataValidation>` +
+        `</dataValidations>`;
+    }
+
+    function worksheetXml(sheetName, rows, widths, extraXml) {
+      const cols = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+      const sheetData = rows.map((row, rIndex) => {
+        const r = rIndex + 1;
+        const cells = row.map((value, cIndex) => {
+          const ref = `${columnName(cIndex + 1)}${r}`;
+          const isAmountInputCell = sheetName === '入力シート' && r > 1 && [6, 7, 8].includes(cIndex);
+          const style = r === 1 ? ' s="1"' : isAmountInputCell ? ' s="2"' : '';
+          const text = escapeXml(value);
+          return `<c r="${ref}" t="inlineStr"${style}><is><t>${text}</t></is></c>`;
+        }).join('');
+        return `<row r="${r}">${cells}</row>`;
+      }).join('');
+      const frozen = sheetName === '入力シート' ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : '';
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${frozen}${cols}<sheetData>${sheetData}</sheetData>${extraXml || ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+    }
+
+    function excelStylesXml() {
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/><color rgb="FFFFFFFF"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2563EB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    }
+
+    function columnName(n) {
+      let name = '';
+      while (n > 0) {
+        const mod = (n - 1) % 26;
+        name = String.fromCharCode(65 + mod) + name;
+        n = Math.floor((n - 1) / 26);
+      }
+      return name;
+    }
+
+    function escapeXml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
+    }
+
+    function zipStored(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      Object.entries(files).forEach(([name, content]) => {
+        const nameBytes = encoder.encode(name);
+        const dataBytes = encoder.encode(content);
+        const crc = crc32(dataBytes);
+        const local = makeZipHeader(0x04034b50, [20, 0, 0, 0, 0, crc, dataBytes.length, dataBytes.length, nameBytes.length, 0]);
+        localParts.push(local, nameBytes, dataBytes);
+        const central = makeZipHeader(0x02014b50, [20, 20, 0, 0, 0, 0, crc, dataBytes.length, dataBytes.length, nameBytes.length, 0, 0, 0, 0, 0, offset]);
+        centralParts.push(central, nameBytes);
+        offset += local.length + nameBytes.length + dataBytes.length;
+      });
+      const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+      const centralOffset = offset;
+      const end = makeZipHeader(0x06054b50, [0, 0, Object.keys(files).length, Object.keys(files).length, centralSize, centralOffset, 0]);
+      return concatUint8Arrays([...localParts, ...centralParts, end]);
+    }
+
+    function makeZipHeader(signature, values) {
+      const lengths = signature === 0x04034b50 ? [2,2,2,2,2,4,4,4,2,2] : signature === 0x02014b50 ? [2,2,2,2,2,2,4,4,4,2,2,2,2,2,4,4] : [2,2,2,2,4,4,2];
+      const size = 4 + lengths.reduce((a, b) => a + b, 0);
+      const bytes = new Uint8Array(size);
+      const view = new DataView(bytes.buffer);
+      view.setUint32(0, signature, true);
+      let pos = 4;
+      values.forEach((value, i) => {
+        if (lengths[i] === 2) view.setUint16(pos, value, true);
+        else view.setUint32(pos, value >>> 0, true);
+        pos += lengths[i];
+      });
+      return bytes;
+    }
+
+    function concatUint8Arrays(parts) {
+      const total = parts.reduce((sum, part) => sum + part.length, 0);
+      const result = new Uint8Array(total);
+      let offset = 0;
+      parts.forEach(part => {
+        result.set(part, offset);
+        offset += part.length;
+      });
+      return result;
+    }
+
+    function crc32(bytes) {
+      if (!crc32.table) {
+        crc32.table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          crc32.table[i] = c >>> 0;
+        }
+      }
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = crc32.table[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function csvEscape(value) {
+      const text = String(value ?? '');
+      if (/[",\r\n]/.test(text)) return '"' + text.replaceAll('"', '""') + '"';
+      return text;
+    }
+
+    function importCsvRecords() {
+      const file = $('csvImportFile').files[0];
+      if (!file) {
+        alert('追加するCSVファイルを選択してください。');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '').replace(/^\ufeff/, '');
+          const rows = parseCsv(text).filter(row => row.some(cell => String(cell || '').trim() !== ''));
+          if (rows.length < 2) throw new Error('CSVにデータ行がありません。');
+          const header = rows[0].map(cell => String(cell || '').trim());
+          const records = rows.slice(1);
+          const added = [];
+          const errors = [];
+          records.forEach((row, index) => {
+            const lineNo = index + 2;
+            try {
+              const tx = csvRowToTransaction(header, row, lineNo);
+              if (tx) added.push(tx);
+            } catch (error) {
+              errors.push(`${lineNo}行目：${error.message}`);
+            }
+          });
+          if (errors.length) {
+            alert('CSVの一部にエラーがあります。修正してください。\n\n' + errors.slice(0, 12).join('\n') + (errors.length > 12 ? `\nほか${errors.length - 12}件` : ''));
+            return;
+          }
+          if (!added.length) {
+            alert('追加できるレコードがありません。');
+            return;
+          }
+          if (!confirm(`${added.length}件のレコードを追加します。よろしいですか？`)) return;
+          added.forEach(tx => {
+            tx.id = makeId();
+            tx.dayOrder = nextDayOrder(tx.date);
+            tx.receiptImages = [];
+            appData.transactions.push(tx);
+            addAutoMasters(tx);
+          });
+          normalizeDayOrders(appData.transactions);
+          recalcBalances(appData.transactions);
+          saveData();
+          $('csvImportFile').value = '';
+          refreshAll();
+          showTab('inputScreen');
+          toast(`${added.length}件のCSVレコードを追加しました。`);
+        } catch (error) {
+          alert(error.message || 'CSVの読み込みに失敗しました。');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (char === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (char === '"') {
+            inQuotes = false;
+          } else {
+            field += char;
+          }
+        } else {
+          if (char === '"') {
+            inQuotes = true;
+          } else if (char === ',') {
+            row.push(field);
+            field = '';
+          } else if (char === '\n') {
+            row.push(field.replace(/\r$/, ''));
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += char;
+          }
+        }
+      }
+      row.push(field.replace(/\r$/, ''));
+      rows.push(row);
+      return rows;
+    }
+
+    function csvRowToTransaction(header, row, lineNo) {
+      const get = (name) => {
+        const index = header.indexOf(name);
+        return index >= 0 ? String(row[index] ?? '').trim() : '';
+      };
+      const date = normalizeCsvDate(get('取引日'));
+      if (!date) throw new Error('取引日をYYYY-MM-DD形式で入力してください。');
+      const type = normalizeCsvType(get('入出金'));
+      if (!type) throw new Error('入出金は「入金」「出金」「移動」のいずれかで入力してください。');
+      const account = normalizeTextCell(get('勘定科目'));
+      const memo = normalizeTextCell(get('メモ'));
+      const tx = {
+        id: '',
+        date,
+        type,
+        fund: normalizeTextCell(get('資金')),
+        transferFrom: normalizeTextCell(get('移動元')),
+        transferTo: normalizeTextCell(get('移動先')),
+        account,
+        journal: '',
+        description: '',
+        income: 0,
+        expense: 0,
+        transferAmount: 0,
+        memo,
+        receiptImages: [],
+        dayOrder: 0,
+        balance: 0
+      };
+      if (type === 'income') {
+        tx.income = parseCsvAmount(get('入金額'));
+        if (!tx.fund) throw new Error('入金は資金を入力してください。');
+        if (tx.income <= 0) throw new Error('入金額を1円以上で入力してください。');
+      } else if (type === 'expense') {
+        tx.expense = parseCsvAmount(get('出金額'));
+        if (!tx.fund) throw new Error('出金は資金を入力してください。');
+        if (tx.expense <= 0) throw new Error('出金額を1円以上で入力してください。');
+      } else if (type === 'transfer') {
+        tx.transferAmount = parseCsvAmount(get('移動額') || get('出金額') || get('入金額'));
+        if (!tx.transferFrom || !tx.transferTo) throw new Error('移動は移動元と移動先を入力してください。');
+        if (tx.transferFrom === tx.transferTo) throw new Error('移動元と移動先は別の資金区分にしてください。');
+        if (tx.transferAmount <= 0) throw new Error('移動額を1円以上で入力してください。');
+        tx.fund = `${tx.transferFrom} → ${tx.transferTo}`;
+      }
+      return tx;
+    }
+
+    function normalizeCsvType(value) {
+      const text = normalizeHalfWidthAlnum(value).trim().toLowerCase();
+      if (['入金', 'income', '収入'].includes(text)) return 'income';
+      if (['出金', 'expense', '支出'].includes(text)) return 'expense';
+      if (['移動', '資金移動', 'transfer'].includes(text)) return 'transfer';
+      return '';
+    }
+
+    function normalizeCsvDate(value) {
+      const text = normalizeHalfWidthAlnum(value).trim();
+      if (!text) return '';
+      let match = text.match(/^(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})$/);
+      if (match) return `${match[1]}-${String(match[2]).padStart(2, '0')}-${String(match[3]).padStart(2, '0')}`;
+      match = text.match(/^(\d{4})(\d{2})(\d{2})$/);
+      if (match) return `${match[1]}-${match[2]}-${match[3]}`;
+      return '';
+    }
+
+    function parseCsvAmount(value) {
+      const text = normalizeHalfWidthAlnum(value)
+        .replace(/,/g, '')
+        .replace(/[￥¥円\s]/g, '')
+        .replace(/[^0-9.-]/g, '');
+      if (!text) return 0;
+      const n = Number(text);
+      return Number.isFinite(n) ? Math.round(n) : 0;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function calculateMonthTotals(monthKey) {
+      const rows = appData.transactions.filter(tx => tx.date && tx.date.slice(0, 7) === monthKey);
+      return {
+        income: sumBy(rows, tx => tx.type === 'income' ? tx.income : 0),
+        expense: sumBy(rows, tx => tx.type === 'expense' ? tx.expense : 0)
+      };
+    }
+
+    function sumBy(rows, getter) {
+      return rows.reduce((sum, row) => sum + toNumber(getter(row)), 0);
+    }
+
+    function formatMoney(value) {
+      const n = toNumber(value);
+      const sign = n < 0 ? '-' : '';
+      return sign + Math.abs(Math.round(n)).toLocaleString('ja-JP');
+    }
+
+    function formatDate(value) {
+      if (!value) return '';
+      const parts = String(value).split('-');
+      if (parts.length === 3) return `${parts[0]}/${parts[1]}/${parts[2]}`;
+      return value;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function cssEscape(value) {
+      if (window.CSS && CSS.escape) return CSS.escape(value);
+      return String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+    }
+
+    function localeSort(a, b) {
+      return String(a).localeCompare(String(b), 'ja');
+    }
+
+    function toast(message) {
+      const el = $('toast');
+      el.textContent = message;
+      el.classList.add('active');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => el.classList.remove('active'), 2600);
+    }
+  </script>
+</body>
+</html>
