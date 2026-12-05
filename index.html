@@ -1235,14 +1235,23 @@
       .receipt-control button, .compact-actions button, .filter-actions button { width: auto; }
       .settings-grid { grid-template-columns: minmax(0, 1fr); }
     }
+      body.cloud-locked > header, body.cloud-locked > main, body.cloud-locked > .receipt-modal { display:none !important; }
+    body:not(.cloud-locked) #cloudGate { display:none !important; }
+    #cloudStatus { font-size:12px; color:white; white-space:normal; }
+    #cloudGate { width:calc(100% - 24px); }
   </style>
 </head>
-<body>
+<body class="cloud-locked">
+  <section id="cloudGate" class="panel" style="max-width:460px;margin:8vh auto;padding:24px;">
+    <h2>龍神植田塾 金銭出納帳</h2><p class="subtext" id="cloudMessage" role="status">許可された利用者のみログインできます。</p>
+    <form id="cloudLogin" class="grid"><div><label for="cloudEmail">メールアドレス</label><input id="cloudEmail" type="email" autocomplete="username" required></div><div><label for="cloudPassword">パスワード</label><input id="cloudPassword" type="password" autocomplete="current-password" required></div><button class="btn-primary" id="cloudLoginBtn" type="submit">ログイン</button></form>
+    <div id="cloudRecovery" class="hidden grid"><p>未保存の変更がある場合は、再読み込みの前にJSONを保存してください。復旧は最新データを確認してから行ってください。</p><button id="cloudRecoveryDownload" class="btn-secondary">現在のデータをJSON保存</button><button id="cloudReload" class="btn-outline">再読み込み・再ログイン</button></div>
+  </section>
   <header class="app-header">
     <div class="header-inner">
       <div class="app-title-row">
         <h1 id="appTitleText">金銭出納帳アプリ</h1>
-        <div class="storage-note">WEB試用版 / このブラウザに保存（端末間の同期なし）</div>
+        <div class="storage-note"><span id="cloudStatus" role="status">未接続</span> <button type="button" id="cloudLogout" class="btn-secondary btn-mini">ログアウト</button></div>
       </div>
       <nav class="tab-menu" aria-label="画面切り替え">
         <button type="button" class="tab-button" data-tab="inputScreen">取引入力・一覧</button>
@@ -1700,6 +1709,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <script>
     'use strict';
 
@@ -1751,7 +1761,7 @@
       }
     });
 
-    let appData = loadData();
+    let appData = defaultData();
     let dragState = null;
     let masterDragState = null;
     let initialLatestScrollDone = false;
@@ -1767,19 +1777,70 @@
 
     const $ = (id) => document.getElementById(id);
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    const CLOUD_URL = 'https://oulcmultzqmpthanosrr.supabase.co';
+    const CLOUD_KEY = 'sb_publishable_L-FTv4Fn3VylJllt2ACbtg_QQFzBsKD';
+    const CLOUD_BUCKET = 'uetajyuku-receipts';
+    let cloud = null, cloudRevision = 0, cloudReady = false, cloudBlocked = false, cloudBusy = false;
+    let cloudQueue = Promise.resolve(true), cloudPending = 0, cloudLastData = null;
+    const cloudAttachmentPaths = new Map();
+
+    function cloudCheck(result) { if (result.error) throw result.error; return result.data; }
+    function cloudStatus(message) { $('cloudStatus').textContent = message; }
+    function cloudFail(message) {
+      cloudBlocked = true; cloudReady = false;
+      document.body.classList.add('cloud-locked');
+      $('cloudLogin').classList.add('hidden'); $('cloudRecovery').classList.remove('hidden');
+      $('cloudMessage').textContent = message;
+    }
+    function safeReceiptData(data) {
+      return typeof data === 'string' && /^data:(?:image\/(?:jpeg|png|webp|gif|bmp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(data);
+    }
+    function receiptBlob(data) {
+      if (!safeReceiptData(data)) throw new Error('対応していない添付形式です。');
+      const [header, body] = data.split(','); const bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0));
+      return new Blob([bytes], {type:header.slice(5,-7)});
+    }
+    function blobData(blob) { return new Promise((resolve,reject) => {const r = new FileReader(); r.onload=()=>resolve(String(r.result)); r.onerror=()=>reject(r.error); r.readAsDataURL(blob);}); }
+    async function cloudLoad() {
+      const row = cloudCheck(await cloud.from('uetajyuku_ledger').select('revision,payload').eq('id',1).single());
+      const loaded = row.payload ? normalizeData(row.payload) : defaultData();
+      cloudAttachmentPaths.clear();
+      for (const tx of loaded.transactions) for (const image of tx.receiptImages) {
+        if (!/^attachment-[0-9a-f-]{36}$/.test(image.storageId)) throw new Error('添付ファイル参照が不正です。');
+        const blob = cloudCheck(await cloud.storage.from(CLOUD_BUCKET).download(image.storageId));
+        image.data = await blobData(blob);
+        if (!safeReceiptData(image.data)) throw new Error('添付ファイル形式を確認できません。');
+        cloudAttachmentPaths.set(image.data,image.storageId);
+      }
+      appData = loaded; cloudRevision = row.revision;
+      cloudLastData = JSON.stringify({...loaded,updatedAt:null});
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!window.supabase?.createClient) { $('cloudMessage').textContent='接続ライブラリを読み込めません。通信環境を確認してください。'; $('cloudLoginBtn').disabled=true; return; }
+      cloud = window.supabase.createClient(CLOUD_URL,CLOUD_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
       bindEvents();
-      setTodayIfBlank();
-      applyAppName();
-      // 画像の移行処理中も入力画面をすぐ表示する。
-      showTab('inputScreen');
-      setTimeout(() => scrollToLatestRecord(true), 120);
-      await hydrateReceiptImages();
-      // 旧版でlocalStorage内に保存されていた画像を、初回起動時にIndexedDBへ自動移行する。
-      await saveData();
-      refreshAll();
-      initializeBackupDirectory();
-      initializeImageDirectory();
+      $('cloudRecoveryDownload').addEventListener('click',exportData);
+      $('cloudReload').addEventListener('click',()=>location.reload());
+      $('cloudLogin').addEventListener('submit', async e => {
+        e.preventDefault(); if(cloudBusy) return; cloudBusy=true; $('cloudLoginBtn').disabled=true;
+        $('cloudMessage').textContent='認証・データ読み込み中…';
+        try {
+          cloudCheck(await cloud.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value}));
+          $('cloudPassword').value=''; await cloudLoad();
+          cloudReady=true; document.body.classList.remove('cloud-locked');
+          setTodayIfBlank(); refreshAll(); showTab('inputScreen');
+          initializeBackupDirectory(); initializeImageDirectory(); cloudStatus('クラウド接続済み');
+        } catch(err) {
+          console.error(err); cloudReady=false; document.body.classList.add('cloud-locked'); await cloud.auth.signOut().catch(()=>{});
+          $('cloudMessage').textContent='ログインまたはデータ取得に失敗しました。メール・パスワード、利用許可、SQL設定をご確認ください。';
+        } finally {cloudBusy=false; $('cloudLoginBtn').disabled=false;}
+      });
+      $('cloudLogout').addEventListener('click',async()=>{
+        if(cloudBusy) return; cloudBusy=true; $('cloudLogout').disabled=true; document.body.classList.add('cloud-locked'); $('cloudMessage').textContent='ログアウト処理中…';
+        try { await cloudQueue; if(cloudBlocked) return; cloudReady=false; document.body.classList.add('cloud-locked'); await cloud.auth.signOut().catch(()=>{}); location.reload(); }
+        finally {cloudBusy=false; $('cloudLogout').disabled=false;}
+      });
+      window.addEventListener('beforeunload', e=>{if(cloudPending || cloudBlocked){e.preventDefault(); e.returnValue='';}});
     });
 
     function bindEvents() {
@@ -1930,20 +1991,33 @@
     }
 
     function saveData() {
-      appData.updatedAt = new Date().toISOString();
-      const prepared = prepareAppDataForStorage();
-      // 画像本体の保存完了後に参照情報を更新し、移行途中の画像消失を防ぐ。
-      const operation = attachmentSaveQueue.then(async () => {
-        await syncAttachmentStore(prepared.records, prepared.activeIds);
-        // 容量の小さいlocalStorageには、取引情報と画像参照だけを保存する。
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared.data));
-      });
-      attachmentSaveQueue = operation.catch(() => false);
-      return operation.then(() => true).catch(error => {
-        console.error(error);
-        alert('保存に失敗しました。ブラウザの空き容量を確認して、もう一度保存してください。取引の入力内容は画面に残っています。');
-        return false;
-      });
+      if (!cloudReady || cloudBlocked) return Promise.resolve(false);
+      const snapshot = JSON.parse(JSON.stringify(appData));
+      cloudPending++; cloudStatus('クラウド保存中…');
+      const operation = cloudQueue.then(async () => {
+        if(cloudBlocked || !cloudReady) return false;
+        const comparison = JSON.stringify({...snapshot,updatedAt:null});
+        if(comparison === cloudLastData) return true;
+        snapshot.updatedAt = new Date().toISOString();
+        const payload = JSON.parse(JSON.stringify(snapshot));
+        for (const tx of payload.transactions) for (const image of tx.receiptImages || []) {
+          if(!safeReceiptData(image.data)) throw new Error('添付ファイルが欠落しているか、形式が不正です。');
+          let path = cloudAttachmentPaths.get(image.data);
+          if(!path) {
+            path = 'attachment-' + crypto.randomUUID();
+            const blob = receiptBlob(image.data);
+            cloudCheck(await cloud.storage.from(CLOUD_BUCKET).upload(path,blob,{contentType:blob.type,upsert:false}));
+            cloudAttachmentPaths.set(image.data,path);
+          }
+          image.storageId = path; delete image.data;
+        }
+        const nextRevision=cloudRevision+1;
+        const changed=cloudCheck(await cloud.from('uetajyuku_ledger').update({payload,revision:nextRevision,updated_at:snapshot.updatedAt}).eq('id',1).eq('revision',cloudRevision).select('revision'));
+        if(changed.length!==1) throw new Error('別の端末で更新されたため保存できません。');
+        cloudRevision=nextRevision; cloudLastData=comparison; appData.updatedAt=snapshot.updatedAt;
+        return true;
+      }).catch(err=>{ console.error(err); cloudFail('クラウド保存に失敗しました。通信エラーまたは他の端末との更新競合です。上書きせず、操作を停止しました。'); return false; }).finally(()=>{cloudPending--;if(!cloudPending&&!cloudBlocked)cloudStatus('クラウド保存済み');});
+      cloudQueue=operation; return operation;
     }
 
     function makeAttachmentId() {
@@ -2205,7 +2279,7 @@
       appData.settings = { ...(appData.settings || {}), appName: nextName };
       saveData();
       applyAppName();
-      toast('アプリ名を変更しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function showTab(tabId) {
@@ -2227,7 +2301,6 @@
     function refreshAll() {
       normalizeDayOrders(appData.transactions);
       recalcBalances(appData.transactions);
-      saveData();
       applyAppName();
       updateTypeFields();
       updateDatalists();
@@ -2263,13 +2336,13 @@
           const old = appData.transactions[idx];
           tx.dayOrder = old.date === tx.date ? old.dayOrder : nextDayOrder(tx.date);
           appData.transactions[idx] = tx;
-          toast('取引を更新しました。');
+          toast('変更を受け付けました。保存状況は画面上部で確認してください。');
         }
       } else {
         tx.id = makeId();
         tx.dayOrder = nextDayOrder(tx.date);
         appData.transactions.push(tx);
-        toast('取引を保存しました。');
+        toast('変更を受け付けました。保存状況は画面上部で確認してください。');
       }
 
       addAutoMasters(tx);
@@ -2382,6 +2455,7 @@
         balance: 0
       };
 
+      if (tx.receiptImages.some(image=>!safeReceiptData(image.data))) {alert('添付ファイル形式が非対応です。JPEG・PNG・PDFなどをご利用ください。'); return null;}
       applyReceiptImageFileNames(tx);
       return tx;
     }
@@ -2477,12 +2551,12 @@
       }
       if (isPdfReceipt(image)) {
         return `
-          <object data="${image.data}" type="application/pdf">
+          <object data="${escapeHtml(image.data)}" type="application/pdf">
             <div class="receipt-pdf-fallback">PDFプレビューを表示できません。保存して確認してください。</div>
           </object>
         `;
       }
-      return `<img src="${image.data}" alt="${escapeHtml(image.name || '画像')}">`;
+      return `<img src="${escapeHtml(image.data)}" alt="${escapeHtml(image.name || '画像')}">`;
     }
 
     async function collectReceiptImagesForSave() {
@@ -2660,8 +2734,8 @@
           <h2>${escapeHtml(image.name || (isPdfReceipt(image) ? 'PDF' : '画像'))}</h2>
           <div class="receipt-print-body">
             ${isPdfReceipt(image)
-              ? `<object data="${image.data}" type="application/pdf"><div class="pdf-print-box">PDFファイル<br>${escapeHtml(image.name || 'PDF')}</div></object>`
-              : `<img src="${image.data}" alt="${escapeHtml(image.name || '画像')}">`}
+              ? `<object data="${escapeHtml(image.data)}" type="application/pdf"><div class="pdf-print-box">PDFファイル<br>${escapeHtml(image.name || 'PDF')}</div></object>`
+              : `<img src="${escapeHtml(image.data)}" alt="${escapeHtml(image.name || '画像')}">`}
           </div>
           <div class="receipt-print-footer">${index + 1} / ${currentReceiptImages.length}</div>
         </section>
@@ -2972,7 +3046,7 @@
           <div class="attachment-grid">
             ${items.map(({ image }) => `
               <div class="attachment-card">
-                <div class="attachment-image-wrap">${isPdfReceipt(image) ? `<div class="pdf-print-box">PDFファイル<br>${escapeHtml(image.name || 'PDF')}</div>` : `<img src="${image.data}" alt="${escapeHtml(image.name || '画像')}">`}</div>
+                <div class="attachment-image-wrap">${isPdfReceipt(image) ? `<div class="pdf-print-box">PDFファイル<br>${escapeHtml(image.name || 'PDF')}</div>` : `<img src="${escapeHtml(image.data)}" alt="${escapeHtml(image.name || '画像')}">`}</div>
                 <div class="attachment-name">${escapeHtml(image.name || (isPdfReceipt(image) ? 'PDF' : '画像'))}</div>
               </div>
             `).join('')}
@@ -3088,7 +3162,7 @@
       recalcBalances(appData.transactions);
       saveData();
       refreshAll();
-      toast('取引を削除しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function handleDragStart(event) {
@@ -3134,7 +3208,7 @@
         return;
       }
       reorderSameDay(sourceId, targetId, target.dataset.date, dropPosition);
-      toast('同日順を更新しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function handleDragEnd() {
@@ -3175,7 +3249,7 @@
       const targetIndex = currentIndex + direction;
       if (currentIndex < 0 || targetIndex < 0 || targetIndex >= sameDay.length) return;
       reorderSameDay(id, sameDay[targetIndex].id, tx.date, direction > 0 ? 'after' : 'before');
-      toast('同日順を更新しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function updateMoveButtonStates() {
@@ -3667,7 +3741,7 @@
       saveData();
       updateDatalists();
       renderMasters();
-      toast('マスタの順番を更新しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function moveMasterValue(kind, cls, name, direction) {
@@ -3717,7 +3791,7 @@
       saveData();
       updateDatalists();
       renderMasters();
-      toast('マスタを追加しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function addMasterValue(kind, cls, name, shouldAlertDuplicate) {
@@ -3777,7 +3851,7 @@
       recalcBalances(appData.transactions);
       saveData();
       refreshAll();
-      toast('マスタを修正しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function deleteMaster(row) {
@@ -3790,7 +3864,7 @@
       saveData();
       updateDatalists();
       renderMasters();
-      toast('マスタを削除しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function changeMasterClass(row, newClass) {
@@ -3805,7 +3879,7 @@
       saveData();
       updateDatalists();
       renderMasters();
-      toast('分類を変更しました。');
+      toast('変更を受け付けました。保存状況は画面上部で確認してください。');
     }
 
     function updateFilterAccountOptions() {
@@ -4286,7 +4360,9 @@
         const parsed = JSON.parse(text);
         const imported = parsed.data ? parsed.data : parsed;
         if (!imported || !Array.isArray(imported.transactions)) throw new Error('invalid');
-        appData = normalizeData(imported);
+        const next = normalizeData(imported);
+        for(const tx of next.transactions) for(const image of tx.receiptImages) if(!safeReceiptData(image.data)) throw new Error('添付ファイルが欠落しているか非対応形式です。');
+        appData = next;
         // バックアップ内の画像は、既存IDと同じ場合も必ず再保存する。
         persistedAttachmentIds.clear();
         const saved = await saveData();
